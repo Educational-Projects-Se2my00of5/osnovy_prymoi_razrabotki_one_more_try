@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: server
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/bugtracker}
+    username: ${SPRING_DATASOURCE_USERNAME:bugtracker}
+    password: ${SPRING_DATASOURCE_PASSWORD:bugtracker}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api

@@ -4,14 +4,14 @@
 
 ## Стек
 
-Java 21, Spring Boot 3.x, Gradle, PostgreSQL 16, Flyway, Spring Security.
+Java 21, Spring Boot 4.1, Gradle 9 (wrapper), PostgreSQL 16, Flyway, Spring Security.
 
 ## Планируемая структура пакетов
 
 ```
 com.bugtracker
 ├── api/        — REST-контроллеры, DTO, обработка ошибок
-├── domain/     — JPA-сущности и enum (источник истины — ER в docs/diagrams/)
+├── domain/     — JPA-сущности и enum (источник истины — диаграмма классов docs/diagrams/)
 ├── service/    — бизнес-логика: жизненный цикл бага, права ролей, дедлайны
 ├── repository/ — Spring Data JPA
 └── config/     — Security, CORS, профили dev/prod
