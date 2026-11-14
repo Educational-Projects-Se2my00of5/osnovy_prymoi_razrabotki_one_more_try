@@ -19,16 +19,16 @@
 
 | Часть | Технология |
 |---|---|
-| Backend | Java 21 (LTS), Spring Boot 3.x, Gradle, Flyway, Spring Security |
-| Frontend | React + Vite + TypeScript, React Router |
+| Backend | Java 21 (LTS), Spring Boot 4.1, Gradle 9 (wrapper), Flyway, Spring Security |
+| Frontend | React 19, Vite 6, TypeScript, React Router 7 |
 | БД | PostgreSQL 16 |
-| Инфраструктура | Docker Compose; Node LTS (версию зафиксируем при инициализации) |
+| Инфраструктура | Docker Compose; Node 24 LTS |
 | MCP | `figma` (Framelink, figma-developer-mcp) — чтение макетов; ключ в env `FIGMA_API_KEY`, не в git |
 
 ## Правила кода и процесса
 
 - Идентификаторы и код — на английском; комментарии — на английском; документация и README — на русском.
-- Коммиты — Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:` и т.д.
+- Коммиты — Conventional Commits: префикс (`feat:`, `fix:`, `docs:`, `chore:`...) на английском, описание коммита — на русском.
 - Backend: слои `controller → service → repository`; наружу отдаются DTO, не JPA-сущности; валидация на DTO.
 - Frontend: функциональные компоненты + хуки, TypeScript без `any`.
 - Тесты: минимум — smoke-проверки API и критический сценарий жизненного цикла бага. Полным покрытием не занимаемся.
@@ -37,11 +37,11 @@
 
 ## Команды
 
-Раздел заполнится после инициализации проектов (этап 5). Ожидаемо:
-
-- backend: `./gradlew bootRun`, `./gradlew test`
-- frontend: `npm run dev`, `npm run build`
-- инфраструктура: `docker compose up` (полный стек), `docker compose -f docker-compose.dev.yml up -d` (только БД для локальной разработки)
+- backend: `cd server && ./gradlew bootRun` (нужен локальный JDK 21), тесты: `./gradlew test`
+- frontend: `cd client && npm install && npm run dev` — http://localhost:5173, `/api` проксируется на :8080
+- полный стек: `docker compose up --build` — клиент на `${APP_PORT}` (nginx проксирует `/api` на сервер), API на `${SERVER_PORT}`
+- только БД для разработки: `docker compose -f docker-compose.dev.yml up -d`
+- секреты: скопируй `.env.example` → `.env` и заполни (`.env` не коммитится)
 
 ## Процесс работы с промтами
 
