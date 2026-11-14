@@ -1,6 +1,8 @@
 # Макеты Figma
 
-Ссылка на файл: *(добавить ссылку)*
+Ссылка на файл: <https://www.figma.com/design/uOU1LwEaTpxM73V0WM7vVp/wireframes>
+
+Файл `wireframes`: страницы «Ui-kit» (2 фрейма) и «Page 1» (16 фреймов). Доступ токена к файлу проверен (Figma API → 200 OK).
 
 ## Подключение — готово
 
