@@ -1,0 +1,33 @@
+# IDE / editor
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Java / Gradle
+server/build/
+server/.gradle/
+server/out/
+server/bin/
+
+# Node
+client/node_modules/
+client/dist/
+client/.vite/
+*.tsbuildinfo
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Docker / DB data
+postgres-data/
+pgdata/
+
+# Logs
+*.log
+logs/
