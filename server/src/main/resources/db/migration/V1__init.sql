@@ -1,5 +1,5 @@
--- Initial schema, per the class diagram: docs/diagrams/01_классы.md (prompt 01).
--- Compositions are mapped to FKs with ON DELETE CASCADE; authorship FKs keep history intact.
+-- Начальная схема по диаграмме классов: docs/diagrams/01_классы.md (промт 01).
+-- Композиции отображены на FK с ON DELETE CASCADE; FK авторства сохраняют историю.
 
 CREATE TABLE users (
     id            uuid PRIMARY KEY,
@@ -85,7 +85,7 @@ CREATE TABLE fix_record_commit_links (
     CONSTRAINT fk_commit_links_record FOREIGN KEY (fix_record_id) REFERENCES fix_record (id) ON DELETE CASCADE
 );
 
--- Indexes on FK columns (PostgreSQL does not create them automatically).
+-- Индексы на FK-колонки (PostgreSQL не создаёт их автоматически).
 CREATE INDEX idx_project_member_project ON project_member (project_id);
 CREATE INDEX idx_project_member_user ON project_member (user_id);
 CREATE INDEX idx_ticket_project ON ticket (project_id);

@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Software project. Owner of members, tickets (and, transitively, attachments and fix records).
+ * Проект (разрабатываемое ПО). Владелец участников и тикетов,
+ * а через них — вложений и записей исправлений.
  */
 @Entity
 @Table(name = "project")

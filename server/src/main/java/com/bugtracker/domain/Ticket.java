@@ -21,9 +21,10 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Bug ticket. The author is a project member with the TESTER role, the assigned developer is a
- * member with the DEVELOPER role and may be empty. Lifecycle transitions are handled by the
- * lifecycle service (prompt 04); diagram methods reassignDeveloper/createFixRecord live there.
+ * Баг-тикет. Автор — участник проекта с ролью TESTER, назначенный разработчик —
+ * участник с ролью DEVELOPER (может быть пустым). Переходы жизненного цикла
+ * выполняет lifecycle-сервис (промт 04); методы reassignDeveloper/createFixRecord
+ * с диаграммы классов живут там.
  */
 @Entity
 @Table(name = "ticket")
@@ -48,7 +49,7 @@ public class Ticket {
     @Column(columnDefinition = "text", nullable = false)
     private String description;
 
-    /** Deadline, set by the team lead; may be empty. */
+    /** Дедлайн, назначается тимлидом; может быть пустым. */
     @Column
     private LocalDateTime deadline;
 
@@ -60,12 +61,12 @@ public class Ticket {
     @Column(nullable = false, length = 10)
     private TicketPriority priority;
 
-    /** Author of the ticket: project member with the TESTER role. */
+    /** Автор тикета: участник проекта с ролью TESTER. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "author_id", nullable = false)
     private ProjectMember author;
 
-    /** Assigned developer: project member with the DEVELOPER role; may be empty. */
+    /** Назначенный разработчик: участник проекта с ролью DEVELOPER; может быть пустым. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assigned_id")
     private ProjectMember assigned;
@@ -74,7 +75,7 @@ public class Ticket {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    /** Set when the ticket reaches CLOSED. */
+    /** Заполняется при достижении статуса CLOSED. */
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
 }

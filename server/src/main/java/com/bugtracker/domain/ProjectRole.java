@@ -1,7 +1,8 @@
 package com.bugtracker.domain;
 
 /**
- * Project roles. Roles exist only inside a project (ProjectMember.roles), there are no global roles.
+ * Роли проекта. Роли существуют только внутри проекта (ProjectMember.roles),
+ * глобальных ролей нет.
  */
 public enum ProjectRole {
     TEAM_LEAD,

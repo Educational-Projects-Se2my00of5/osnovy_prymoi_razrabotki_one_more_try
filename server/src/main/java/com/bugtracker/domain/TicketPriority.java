@@ -1,6 +1,6 @@
 package com.bugtracker.domain;
 
-/** Ticket priority, set by the team lead. */
+/** Приоритет тикета, назначается тимлидом. */
 public enum TicketPriority {
     LOW,
     MEDIUM,

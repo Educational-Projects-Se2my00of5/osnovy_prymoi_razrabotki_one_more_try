@@ -16,8 +16,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Application user. Authenticates by email; project roles are stored in {@link ProjectMember},
- * not on the user.
+ * Пользователь приложения. Аутентификация по email; роли в проектах
+ * хранятся в {@link ProjectMember}, а не на самом пользователе.
  */
 @Entity
 @Table(name = "users")

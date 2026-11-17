@@ -1,8 +1,8 @@
 package com.bugtracker.domain;
 
 /**
- * Result of the tester's review of a fix record: PENDING while awaiting review,
- * then APPROVED (ticket closed) or REJECTED (ticket reopened).
+ * Вердикт тестировщика по записи исправления: PENDING — ожидает проверки,
+ * затем APPROVED (тикет закрыт) или REJECTED (тикет возвращён).
  */
 public enum FixVerdict {
     PENDING,

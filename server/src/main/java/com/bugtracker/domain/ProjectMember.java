@@ -24,8 +24,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Membership of a {@link User} in a {@link Project} with the set of project roles.
- * A member belongs to exactly one project; a user can be a member of many projects.
+ * Участие пользователя {@link User} в проекте {@link Project} с набором ролей проекта.
+ * Участник принадлежит ровно одному проекту; пользователь может состоять во многих проектах.
  */
 @Entity
 @Table(name = "project_member",
@@ -60,7 +60,7 @@ public class ProjectMember {
     private Set<ProjectRole> roles = new HashSet<>();
 
     /**
-     * Whether the member holds the given project role (method from the class diagram).
+     * Содержит ли участник данную роль проекта (метод с диаграммы классов).
      */
     public boolean hasRole(ProjectRole role) {
         return roles != null && roles.contains(role);

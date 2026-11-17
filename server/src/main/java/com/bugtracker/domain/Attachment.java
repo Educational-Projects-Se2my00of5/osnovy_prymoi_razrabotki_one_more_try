@@ -19,8 +19,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * File attached to a ticket (log/screenshot). The file itself is stored externally
- * (file storage); the record keeps its URL and metadata.
+ * Файл, приложенный к тикету (лог/скриншот). Сам файл хранится во внешнем
+ * хранилище (file storage); запись сохраняет его URL и метаданные.
  */
 @Entity
 @Table(name = "attachment")
@@ -40,8 +40,8 @@ public class Attachment {
     private Ticket ticket;
 
     /**
-     * Id of the ProjectMember who uploaded the file (team decision #3). Kept as a plain UUID
-     * attribute per the class diagram, without an FK association.
+     * Идентификатор ProjectMember, загрузившего файл (решение команды №3).
+     * Оставлен простым UUID-атрибутом по диаграмме классов, без FK-ассоциации.
      */
     @Column(name = "uploaded_by", nullable = false, updatable = false)
     private UUID uploadedBy;

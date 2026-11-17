@@ -26,8 +26,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * One "submit for review" cycle of a ticket: release, commit/MR links and the tester's verdict.
- * A ticket accumulates one record per review round.
+ * Один цикл «передача на проверку» тикета: релиз, ссылки на коммиты/MR
+ * и вердикт тестировщика. Тикет накапливает по одной записи на каждый цикл проверки.
  */
 @Entity
 @Table(name = "fix_record")
@@ -46,24 +46,25 @@ public class FixRecord {
     @JoinColumn(name = "ticket_id", nullable = false)
     private Ticket ticket;
 
-    /** Developer who submitted the fix (assigned member at submit time). */
+    /** Разработчик, передавший исправление на проверку. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "author_id", nullable = false)
     private ProjectMember author;
 
     /**
-     * Tester who reviewed the fix; set on reopen/close together with the verdict.
-     * Nullable while the record is PENDING (per the lifecycle in docs/diagrams/03 and 04).
+     * Тестировщик, проверивший исправление; заполняется при возврате/закрытии
+     * вместе с вердиктом. Nullable, пока запись в статусе PENDING
+     * (по жизненному циклу в docs/diagrams/03 и 04).
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tester_id")
     private ProjectMember tester;
 
-    /** Release in which the fix shipped; required at submit time. */
+    /** Релиз, в котором вышло исправление; обязателен при передаче на проверку. */
     @Column(nullable = false)
     private String release;
 
-    /** Links to commits/MRs; required at submit time. */
+    /** Ссылки на коммиты/MR; обязательны при передаче на проверку. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "fix_record_commit_links",
             joinColumns = @JoinColumn(name = "fix_record_id"))
@@ -76,7 +77,7 @@ public class FixRecord {
     @Column(nullable = false, length = 10)
     private FixVerdict verdict;
 
-    /** Reviewer's comment; optional both on reopen and on close (team decision #1). */
+    /** Комментарий проверяющего; необязателен и при возврате, и при закрытии (решение команды №1). */
     @Column(name = "tester_comment", columnDefinition = "text")
     private String testerComment;
 
@@ -84,7 +85,7 @@ public class FixRecord {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    /** When the tester reviewed the fix (on reopen/close); null while PENDING. */
+    /** Когда тестировщик проверил исправление (при возврате/закрытии); null, пока PENDING. */
     @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
 }
