@@ -35,15 +35,18 @@ public class TicketService {
     private final AttachmentRepository attachmentRepository;
     private final ProjectService projectService;
     private final CurrentUserResolver currentUserResolver;
+    private final TicketMapper ticketMapper;
 
     public TicketService(TicketRepository ticketRepository,
                          AttachmentRepository attachmentRepository,
                          ProjectService projectService,
-                         CurrentUserResolver currentUserResolver) {
+                         CurrentUserResolver currentUserResolver,
+                         TicketMapper ticketMapper) {
         this.ticketRepository = ticketRepository;
         this.attachmentRepository = attachmentRepository;
         this.projectService = projectService;
         this.currentUserResolver = currentUserResolver;
+        this.ticketMapper = ticketMapper;
     }
 
     @Transactional(readOnly = true)
@@ -71,7 +74,7 @@ public class TicketService {
     @Transactional(readOnly = true)
     public TicketDto get(UUID ticketId) {
         Ticket ticket = getTicket(ticketId);
-        return TicketMapper.toDto(ticket, attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
+        return ticketMapper.toDto(ticket, attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
     }
 
     @Transactional
@@ -87,7 +90,7 @@ public class TicketService {
                 .author(author)
                 .build();
         // saveAndFlush: чтобы @CreationTimestamp заполнил createdAt до маппинга в DTO.
-        return TicketMapper.toDto(ticketRepository.saveAndFlush(ticket), List.of());
+        return ticketMapper.toDto(ticketRepository.saveAndFlush(ticket), List.of());
     }
 
     @Transactional
@@ -96,7 +99,7 @@ public class TicketService {
         ticket.setTitle(dto.title());
         ticket.setDescription(dto.description());
         ticket.setPriority(dto.priority());
-        return TicketMapper.toDto(ticketRepository.save(ticket),
+        return ticketMapper.toDto(ticketRepository.save(ticket),
                 attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
     }
 
@@ -130,7 +133,7 @@ public class TicketService {
                         .collect(Collectors.groupingBy(a -> a.getTicket().getId()));
         List<TicketDto> result = new ArrayList<>();
         for (Ticket ticket : tickets) {
-            result.add(TicketMapper.toDto(ticket, byTicket.getOrDefault(ticket.getId(), List.of())));
+            result.add(ticketMapper.toDto(ticket, byTicket.getOrDefault(ticket.getId(), List.of())));
         }
         return result;
     }

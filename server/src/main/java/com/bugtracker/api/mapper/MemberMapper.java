@@ -3,19 +3,18 @@ package com.bugtracker.api.mapper;
 import com.bugtracker.api.dto.MemberDto;
 import com.bugtracker.api.dto.UserDto;
 import com.bugtracker.domain.ProjectMember;
+import com.bugtracker.domain.User;
+import org.mapstruct.Mapper;
 
-import java.util.Set;
+/**
+ * Маппинг ProjectMember в DTO. Реализация генерируется MapStruct;
+ * вложенный User маппится методом toUserDto.
+ */
+@Mapper(componentModel = "spring")
+public interface MemberMapper {
 
-/** Явный маппинг ProjectMember в DTO. */
-public final class MemberMapper {
+    MemberDto toDto(ProjectMember member);
 
-    private MemberMapper() {
-    }
-
-    public static MemberDto toDto(ProjectMember member) {
-        return new MemberDto(
-                member.getId(),
-                new UserDto(member.getUser().getId(), member.getUser().getNickname(), member.getUser().getEmail()),
-                Set.copyOf(member.getRoles()));
-    }
+    /** Вложенный маппинг пользователя (генератор вызывает его для MemberDto.user). */
+    UserDto toUserDto(User user);
 }

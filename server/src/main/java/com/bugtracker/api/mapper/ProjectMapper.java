@@ -2,18 +2,14 @@ package com.bugtracker.api.mapper;
 
 import com.bugtracker.api.dto.ProjectDto;
 import com.bugtracker.domain.Project;
+import org.mapstruct.Mapper;
 
-/** Явный маппинг Project в DTO. */
-public final class ProjectMapper {
+/**
+ * Маппинг Project в DTO. Реализация генерируется MapStruct;
+ * componentModel=spring — маппер доступен как Spring-бин.
+ */
+@Mapper(componentModel = "spring")
+public interface ProjectMapper {
 
-    private ProjectMapper() {
-    }
-
-    public static ProjectDto toDto(Project project) {
-        return new ProjectDto(
-                project.getId(),
-                project.getTitle(),
-                project.getDescription(),
-                project.getCreatedAt());
-    }
+    ProjectDto toDto(Project project);
 }

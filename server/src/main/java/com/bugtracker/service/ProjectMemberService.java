@@ -30,13 +30,16 @@ public class ProjectMemberService {
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
     private final ProjectService projectService;
+    private final MemberMapper memberMapper;
 
     public ProjectMemberService(ProjectMemberRepository projectMemberRepository,
                                 UserRepository userRepository,
-                                ProjectService projectService) {
+                                ProjectService projectService,
+                                MemberMapper memberMapper) {
         this.projectMemberRepository = projectMemberRepository;
         this.userRepository = userRepository;
         this.projectService = projectService;
+        this.memberMapper = memberMapper;
     }
 
     @Transactional(readOnly = true)
@@ -44,7 +47,7 @@ public class ProjectMemberService {
         projectService.getProject(projectId);
         return projectMemberRepository.findByProject_Id(projectId).stream()
                 .sorted(Comparator.comparing(m -> m.getUser().getNickname(), String.CASE_INSENSITIVE_ORDER))
-                .map(MemberMapper::toDto)
+                .map(memberMapper::toDto)
                 .toList();
     }
 
@@ -64,7 +67,7 @@ public class ProjectMemberService {
                 .user(user)
                 .roles(Set.copyOf(dto.roles()))
                 .build();
-        return MemberMapper.toDto(projectMemberRepository.save(member));
+        return memberMapper.toDto(projectMemberRepository.save(member));
     }
 
     @Transactional
@@ -79,7 +82,7 @@ public class ProjectMemberService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "В проекте должен остаться хотя бы один тимлид");
         }
         member.setRoles(Set.copyOf(dto.roles()));
-        return MemberMapper.toDto(projectMemberRepository.save(member));
+        return memberMapper.toDto(projectMemberRepository.save(member));
     }
 
     @Transactional

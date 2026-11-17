@@ -28,22 +28,25 @@ public class AttachmentService {
     private final FileStorage fileStorage;
     private final TicketService ticketService;
     private final CurrentUserResolver currentUserResolver;
+    private final TicketMapper ticketMapper;
 
     public AttachmentService(AttachmentRepository attachmentRepository,
                              FileStorage fileStorage,
                              TicketService ticketService,
-                             CurrentUserResolver currentUserResolver) {
+                             CurrentUserResolver currentUserResolver,
+                             TicketMapper ticketMapper) {
         this.attachmentRepository = attachmentRepository;
         this.fileStorage = fileStorage;
         this.ticketService = ticketService;
         this.currentUserResolver = currentUserResolver;
+        this.ticketMapper = ticketMapper;
     }
 
     @Transactional(readOnly = true)
     public List<AttachmentDto> list(UUID ticketId) {
         ticketService.getTicketIdIfExists(ticketId);
         return attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId).stream()
-                .map(TicketMapper::toDto)
+                .map(ticketMapper::toDto)
                 .toList();
     }
 
@@ -70,7 +73,7 @@ public class AttachmentService {
                     .fileSize(file.getSize())
                     .build();
             // saveAndFlush: чтобы @CreationTimestamp заполнил createdAt до маппинга в DTO.
-            created.add(TicketMapper.toDto(attachmentRepository.saveAndFlush(attachment)));
+            created.add(ticketMapper.toDto(attachmentRepository.saveAndFlush(attachment)));
         }
         return created;
     }

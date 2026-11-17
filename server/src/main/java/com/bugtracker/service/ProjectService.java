@@ -30,19 +30,22 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final CurrentUserResolver currentUserResolver;
+    private final ProjectMapper projectMapper;
 
     public ProjectService(ProjectRepository projectRepository,
                           ProjectMemberRepository projectMemberRepository,
-                          CurrentUserResolver currentUserResolver) {
+                          CurrentUserResolver currentUserResolver,
+                          ProjectMapper projectMapper) {
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.currentUserResolver = currentUserResolver;
+        this.projectMapper = projectMapper;
     }
 
     @Transactional(readOnly = true)
     public List<ProjectDto> list() {
         return projectRepository.findAll(Sort.by(Sort.Direction.ASC, "createdAt")).stream()
-                .map(ProjectMapper::toDto)
+                .map(projectMapper::toDto)
                 .toList();
     }
 
@@ -60,12 +63,12 @@ public class ProjectService {
                 .user(creator)
                 .roles(Set.of(ProjectRole.TEAM_LEAD))
                 .build());
-        return ProjectMapper.toDto(project);
+        return projectMapper.toDto(project);
     }
 
     @Transactional(readOnly = true)
     public ProjectDto get(UUID projectId) {
-        return ProjectMapper.toDto(getProject(projectId));
+        return projectMapper.toDto(getProject(projectId));
     }
 
     @Transactional
@@ -73,7 +76,7 @@ public class ProjectService {
         Project project = getProject(projectId);
         project.setTitle(dto.title());
         project.setDescription(dto.description());
-        return ProjectMapper.toDto(projectRepository.save(project));
+        return projectMapper.toDto(projectRepository.save(project));
     }
 
     @Transactional

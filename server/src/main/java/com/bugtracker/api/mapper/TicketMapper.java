@@ -4,47 +4,30 @@ import com.bugtracker.api.dto.AttachmentDto;
 import com.bugtracker.api.dto.TicketDto;
 import com.bugtracker.api.dto.TicketMemberDto;
 import com.bugtracker.domain.Attachment;
+import com.bugtracker.domain.ProjectMember;
 import com.bugtracker.domain.Ticket;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 import java.util.List;
 
-/** Явный маппинг Ticket и Attachment в DTO. */
-public final class TicketMapper {
+/**
+ * Маппинг Ticket и Attachment в DTO. assigned может быть пустым —
+ * генератор сам делает null-check для вложенного маппинга участника.
+ */
+@Mapper(componentModel = "spring")
+public interface TicketMapper {
 
-    private TicketMapper() {
-    }
+    @Mapping(target = "projectId", source = "ticket.project.id")
+    @Mapping(target = "author", source = "ticket.author")
+    @Mapping(target = "assigned", source = "ticket.assigned")
+    @Mapping(target = "attachments", source = "attachments")
+    TicketDto toDto(Ticket ticket, List<Attachment> attachments);
 
-    public static TicketDto toDto(Ticket ticket, List<Attachment> attachments) {
-        return new TicketDto(
-                ticket.getId(),
-                ticket.getProject().getId(),
-                ticket.getTitle(),
-                ticket.getDescription(),
-                ticket.getDeadline(),
-                ticket.getStatus(),
-                ticket.getPriority(),
-                ticket.getCreatedAt(),
-                ticket.getClosedAt(),
-                memberRef(ticket.getAuthor()),
-                memberRefOrNull(ticket.getAssigned()),
-                attachments.stream().map(TicketMapper::toDto).toList());
-    }
+    AttachmentDto toDto(Attachment attachment);
 
-    public static AttachmentDto toDto(Attachment attachment) {
-        return new AttachmentDto(
-                attachment.getId(),
-                attachment.getFileName(),
-                attachment.getFileSize(),
-                attachment.getFileUrl(),
-                attachment.getUploadedBy(),
-                attachment.getCreatedAt());
-    }
-
-    private static TicketMemberDto memberRef(com.bugtracker.domain.ProjectMember member) {
-        return new TicketMemberDto(member.getId(), member.getUser().getNickname());
-    }
-
-    private static TicketMemberDto memberRefOrNull(com.bugtracker.domain.ProjectMember member) {
-        return member == null ? null : memberRef(member);
-    }
+    /** Краткая ссылка на участника в тикете (генератор вызывает его для author/assigned). */
+    @Mapping(target = "memberId", source = "id")
+    @Mapping(target = "nickname", source = "user.nickname")
+    TicketMemberDto toMemberDto(ProjectMember member);
 }
