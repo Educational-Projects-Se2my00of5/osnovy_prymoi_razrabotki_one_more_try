@@ -31,20 +31,25 @@ public class ProjectMemberService {
     private final UserRepository userRepository;
     private final ProjectService projectService;
     private final MemberMapper memberMapper;
+    private final CurrentUserResolver currentUserResolver;
 
     public ProjectMemberService(ProjectMemberRepository projectMemberRepository,
                                 UserRepository userRepository,
                                 ProjectService projectService,
-                                MemberMapper memberMapper) {
+                                MemberMapper memberMapper,
+                                CurrentUserResolver currentUserResolver) {
         this.projectMemberRepository = projectMemberRepository;
         this.userRepository = userRepository;
         this.projectService = projectService;
         this.memberMapper = memberMapper;
+        this.currentUserResolver = currentUserResolver;
     }
 
     @Transactional(readOnly = true)
     public List<MemberDto> list(UUID projectId) {
-        projectService.getProject(projectId);
+        Project project = projectService.getProject(projectId);
+        // Просмотр участников — только участники проекта
+        currentUserResolver.requireMember(project);
         return projectMemberRepository.findByProject_Id(projectId).stream()
                 .sorted(Comparator.comparing(m -> m.getUser().getNickname(), String.CASE_INSENSITIVE_ORDER))
                 .map(memberMapper::toDto)
@@ -54,6 +59,7 @@ public class ProjectMemberService {
     @Transactional
     public MemberDto add(UUID projectId, AddMemberDto dto) {
         Project project = projectService.getProject(projectId);
+        requireTeamLead(project);
         if (dto.roles() == null || dto.roles().isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Роли не выбраны");
         }
@@ -73,6 +79,7 @@ public class ProjectMemberService {
     @Transactional
     public MemberDto updateRoles(UUID projectId, UUID memberId, UpdateMemberRolesDto dto) {
         ProjectMember member = getMember(projectId, memberId);
+        requireTeamLead(member.getProject());
         if (dto.roles() == null || dto.roles().isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Роли не выбраны");
         }
@@ -88,6 +95,12 @@ public class ProjectMemberService {
     @Transactional
     public void delete(UUID projectId, UUID memberId) {
         ProjectMember member = getMember(projectId, memberId);
+        ProjectMember current = currentUserResolver.requireMember(member.getProject());
+        boolean selfDelete = current.getId().equals(member.getId());
+        // Управлять участниками — тимлид; удалить себя можно любым участником (решение №6)
+        if (!current.hasRole(ProjectRole.TEAM_LEAD) && !selfDelete) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "Управлять участниками может только тимлид");
+        }
         if (isLastTeamLead(projectId, member)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Нельзя удалить последнего тимлида проекта");
         }
@@ -100,6 +113,14 @@ public class ProjectMemberService {
         return projectMemberRepository.findById(memberId)
                 .filter(m -> m.getProject().getId().equals(projectId))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Участник не найден"));
+    }
+
+    /** Управление участниками и ролями — право тимлида (матрица, сценарий 4). */
+    private void requireTeamLead(Project project) {
+        ProjectMember current = currentUserResolver.requireMember(project);
+        if (!current.hasRole(ProjectRole.TEAM_LEAD)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "Управлять участниками может только тимлид");
+        }
     }
 
     private boolean isLastTeamLead(UUID projectId, ProjectMember member) {
