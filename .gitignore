@@ -13,6 +13,9 @@ server/.gradle/
 server/out/
 server/bin/
 
+# Uploaded attachments (local file storage)
+server/data/
+
 # Node
 client/node_modules/
 client/dist/

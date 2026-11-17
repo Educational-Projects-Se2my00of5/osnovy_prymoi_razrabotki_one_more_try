@@ -11,6 +11,14 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 100MB
+
+app:
+  file-storage:
+    dir: ${APP_FILE_STORAGE_DIR:./data/files}
 
 server:
   port: 8080
