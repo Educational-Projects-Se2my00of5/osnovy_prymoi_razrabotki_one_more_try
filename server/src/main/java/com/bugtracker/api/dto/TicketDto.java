@@ -7,7 +7,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-/** Тикет в ответах API. Вместе с тикетом отдаётся список вложений (контракт СП-1). */
+/**
+ * Тикет в ответах API. Вместе с тикетом отдаются вложения (контракт СП-1)
+ * и записи исправлений — блок «Фиксация исправлений» (контракт СП-2).
+ */
 public record TicketDto(
         UUID id,
         UUID projectId,
@@ -20,6 +23,7 @@ public record TicketDto(
         LocalDateTime closedAt,
         TicketMemberDto author,
         TicketMemberDto assigned,
-        List<AttachmentDto> attachments
+        List<AttachmentDto> attachments,
+        List<FixRecordDto> fixRecords
 ) {
 }

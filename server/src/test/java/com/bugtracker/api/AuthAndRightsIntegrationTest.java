@@ -176,7 +176,7 @@ class AuthAndRightsIntegrationTest {
 
     @Test
     void onlyAuthorTesterEditsTicket() throws Exception {
-        UpdateTicketDto update = new UpdateTicketDto("Updated", "updated desc", TicketPriority.LOW);
+        UpdateTicketDto update = new UpdateTicketDto("Updated", "updated desc");
         // автор-тестировщик — ок
         mockMvc.perform(put("/tickets/" + ticketId)
                         .header("Authorization", bearer(testerToken))
