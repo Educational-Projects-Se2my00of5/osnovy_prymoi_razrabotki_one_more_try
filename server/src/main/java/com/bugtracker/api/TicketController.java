@@ -3,6 +3,7 @@ package com.bugtracker.api;
 import com.bugtracker.api.dto.AssignDeveloperDto;
 import com.bugtracker.api.dto.CreateTicketDto;
 import com.bugtracker.api.dto.DeadlineDto;
+import com.bugtracker.api.dto.FixRecordDto;
 import com.bugtracker.api.dto.PriorityDto;
 import com.bugtracker.api.dto.SubmitReviewDto;
 import com.bugtracker.api.dto.TesterCommentDto;
@@ -62,6 +63,12 @@ public class TicketController {
     @GetMapping("/tickets/{ticketId}")
     public TicketDto get(@PathVariable UUID ticketId) {
         return ticketService.get(ticketId);
+    }
+
+    /** История записей исправлений (блок «Фиксация исправлений» карточки, СП-2). */
+    @GetMapping("/tickets/{ticketId}/fix-records")
+    public List<FixRecordDto> fixRecords(@PathVariable UUID ticketId) {
+        return ticketService.getFixRecords(ticketId);
     }
 
     @PutMapping("/tickets/{ticketId}")

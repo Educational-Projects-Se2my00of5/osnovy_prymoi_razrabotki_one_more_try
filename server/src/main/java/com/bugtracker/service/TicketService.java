@@ -1,6 +1,7 @@
 package com.bugtracker.service;
 
 import com.bugtracker.api.dto.CreateTicketDto;
+import com.bugtracker.api.dto.FixRecordDto;
 import com.bugtracker.api.dto.TicketDto;
 import com.bugtracker.api.dto.UpdateTicketDto;
 import com.bugtracker.api.error.BusinessException;
@@ -88,6 +89,21 @@ public class TicketService {
         return ticketMapper.toDto(ticket,
                 attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId),
                 fixRecordRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
+    }
+
+    /**
+     * История записей исправлений тикета для блока «Фиксация исправлений»
+     * (СП-2, шаг 13). В хронологическом порядке — старые сверху (порядок
+     * created_at asc, зафиксировано в PR промта 05).
+     */
+    @Transactional(readOnly = true)
+    public List<FixRecordDto> getFixRecords(UUID ticketId) {
+        Ticket ticket = getTicket(ticketId);
+        // Право то же, что и на просмотр тикета: участники проекта
+        currentUserResolver.requireMember(ticket.getProject());
+        return fixRecordRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId).stream()
+                .map(ticketMapper::toDto)
+                .toList();
     }
 
     @Transactional
