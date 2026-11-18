@@ -58,6 +58,7 @@ class TicketLifecycleIntegrationTest {
     private String testerToken;
     private String devToken;
     private String otherDevToken;
+    private String outsiderToken;
 
     private String projectId;
     private String devMemberId;
@@ -75,6 +76,7 @@ class TicketLifecycleIntegrationTest {
         testerToken = register(testerNickname);
         devToken = register(devNickname);
         otherDevToken = register(otherDevNickname);
+        outsiderToken = register("ghost" + suffix);
 
         projectId = createProject(leadToken);
         testerMemberId = addMember(testerNickname, ProjectRole.TESTER);
@@ -161,6 +163,90 @@ class TicketLifecycleIntegrationTest {
         // Повторное закрытие запрещено: «Закрыт» — финальное состояние
         mockMvc.perform(post("/tickets/" + ticketId + "/close").header("Authorization", bearer(leadToken)))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void fixRecordsHistoryAfterFullCycle() throws Exception {
+        // Полный цикл: передал → вернул → передал → закрыл автором
+        mockMvc.perform(post("/tickets/" + ticketId + "/take").header("Authorization", bearer(devToken)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto("release-1.0.1", List.of("https://mr.example/101", "https://mr.example/102")))))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/tickets/" + ticketId + "/reopen")
+                        .header("Authorization", bearer(testerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new TesterCommentDto("Всё ещё воспроизводится"))))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/tickets/" + ticketId + "/take").header("Authorization", bearer(devToken)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto("release-1.0.2", List.of("https://github.com/org/repo/pull/7")))))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/tickets/" + ticketId + "/close")
+                        .header("Authorization", bearer(testerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new TesterCommentDto("Проверено, работает"))))
+                .andExpect(status().isOk());
+
+        // История отдельным эндпоинтом: обе записи, хронологический порядок (старые сверху)
+        mockMvc.perform(get("/tickets/" + ticketId + "/fix-records")
+                        .header("Authorization", bearer(leadToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].release").value("release-1.0.1"))
+                .andExpect(jsonPath("$[0].commitLinks.length()").value(2))
+                .andExpect(jsonPath("$[0].commitLinks[0]").value("https://mr.example/101"))
+                .andExpect(jsonPath("$[0].verdict").value(FixVerdict.REJECTED.name()))
+                .andExpect(jsonPath("$[0].author.memberId").value(devMemberId))
+                .andExpect(jsonPath("$[0].tester.memberId").value(testerMemberId))
+                .andExpect(jsonPath("$[0].testerComment").value("Всё ещё воспроизводится"))
+                .andExpect(jsonPath("$[0].reviewedAt").isNotEmpty())
+                .andExpect(jsonPath("$[1].release").value("release-1.0.2"))
+                .andExpect(jsonPath("$[1].commitLinks[0]").value("https://github.com/org/repo/pull/7"))
+                .andExpect(jsonPath("$[1].verdict").value(FixVerdict.APPROVED.name()))
+                .andExpect(jsonPath("$[1].testerComment").value("Проверено, работает"));
+
+        // Неучастник историю не видит (право как на просмотр тикета)
+        mockMvc.perform(get("/tickets/" + ticketId + "/fix-records")
+                        .header("Authorization", bearer(outsiderToken)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void commitLinksMustBeHttpUrls() throws Exception {
+        mockMvc.perform(post("/tickets/" + ticketId + "/take").header("Authorization", bearer(devToken)))
+                .andExpect(status().isOk());
+        // Ссылка не URL-формата — 400 с текстом «Укажите релиз и ссылки на MR»
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto("release-1", List.of("не ссылка")))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Укажите релиз и ссылки на MR"));
+        // Схема отличная от http(s) — тоже 400
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto("release-1", List.of("ftp://files.example/mr/1")))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Укажите релиз и ссылки на MR"));
+        // Валидные MR/commit-ссылки проходят
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto("release-1", List.of("http://gitlab.local/group/repo/-/merge_requests/1")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fixRecords[0].commitLinks[0]").value("http://gitlab.local/group/repo/-/merge_requests/1"));
     }
 
     @Test
