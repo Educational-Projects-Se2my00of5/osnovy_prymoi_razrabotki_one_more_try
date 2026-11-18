@@ -5,6 +5,7 @@ import com.bugtracker.api.error.BusinessException;
 import com.bugtracker.api.mapper.TicketMapper;
 import com.bugtracker.domain.Attachment;
 import com.bugtracker.domain.ProjectMember;
+import com.bugtracker.domain.ProjectRole;
 import com.bugtracker.domain.Ticket;
 import com.bugtracker.repository.AttachmentRepository;
 import org.springframework.http.HttpStatus;
@@ -18,8 +19,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Вложения тикета (extend «Прикрепить файлы» из СП-1). Файлы опциональны
- * и добавляются при создании/редактировании тикета.
+ * Вложения тикета (extend «Прикрепить файлы» из СП-1). Файлы опциональны;
+ * просмотр — участники проекта, прикрепление — автор тикета (тестировщик).
  */
 @Service
 public class AttachmentService {
@@ -44,7 +45,9 @@ public class AttachmentService {
 
     @Transactional(readOnly = true)
     public List<AttachmentDto> list(UUID ticketId) {
-        ticketService.getTicketIdIfExists(ticketId);
+        Ticket ticket = ticketService.getTicketById(ticketId);
+        // Просмотр вложений — вместе с тикетом, только участники проекта
+        currentUserResolver.requireMember(ticket.getProject());
         return attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId).stream()
                 .map(ticketMapper::toDto)
                 .toList();
@@ -52,9 +55,14 @@ public class AttachmentService {
 
     /** Загрузка файлов; пустой список файлов считается допустимым (файлы опциональны). */
     @Transactional
-    public List<AttachmentDto> upload(UUID ticketId, List<MultipartFile> files, String currentUserNickname) {
+    public List<AttachmentDto> upload(UUID ticketId, List<MultipartFile> files) {
         Ticket ticket = ticketService.getTicketById(ticketId);
-        ProjectMember uploader = currentUserResolver.requireMember(ticket.getProject(), currentUserNickname);
+        ProjectMember uploader = currentUserResolver.requireMember(ticket.getProject());
+        // «Прикрепить файлы» — extend от создания/редактирования тикета: автор-тестировщик
+        if (!uploader.hasRole(ProjectRole.TESTER)
+                || !ticket.getAuthor().getId().equals(uploader.getId())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "Прикреплять файлы может только автор тикета (тестировщик)");
+        }
         List<AttachmentDto> created = new ArrayList<>();
         if (files == null) {
             return created;

@@ -8,6 +8,7 @@ import com.bugtracker.api.mapper.TicketMapper;
 import com.bugtracker.domain.Attachment;
 import com.bugtracker.domain.Project;
 import com.bugtracker.domain.ProjectMember;
+import com.bugtracker.domain.ProjectRole;
 import com.bugtracker.domain.Ticket;
 import com.bugtracker.domain.TicketPriority;
 import com.bugtracker.domain.TicketStatus;
@@ -53,6 +54,8 @@ public class TicketService {
     public List<TicketDto> list(UUID projectId, String query, TicketPriority priority,
                                 UUID assignedMemberId, String sort, String order) {
         Project project = projectService.getProject(projectId);
+        // Просмотр тикетов — только участники проекта
+        currentUserResolver.requireMember(project);
         List<Ticket> tickets = ticketRepository
                 .findAll(TicketSpecifications.forProject(project.getId(), query, priority, assignedMemberId));
         tickets = sortTickets(tickets, sort, order);
@@ -74,13 +77,19 @@ public class TicketService {
     @Transactional(readOnly = true)
     public TicketDto get(UUID ticketId) {
         Ticket ticket = getTicket(ticketId);
+        // Просмотр тикета — только участники проекта
+        currentUserResolver.requireMember(ticket.getProject());
         return ticketMapper.toDto(ticket, attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
     }
 
     @Transactional
-    public TicketDto create(UUID projectId, CreateTicketDto dto, String currentUserNickname) {
+    public TicketDto create(UUID projectId, CreateTicketDto dto) {
         Project project = projectService.getProject(projectId);
-        ProjectMember author = currentUserResolver.requireMember(project, currentUserNickname);
+        ProjectMember author = currentUserResolver.requireMember(project);
+        // СП-1, шаг 6: hasRole(ProjectRole.TESTER)
+        if (!author.hasRole(ProjectRole.TESTER)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "Создавать тикеты может только тестировщик");
+        }
         Ticket ticket = Ticket.builder()
                 .project(project)
                 .title(dto.title())
@@ -96,6 +105,12 @@ public class TicketService {
     @Transactional
     public TicketDto update(UUID ticketId, UpdateTicketDto dto) {
         Ticket ticket = getTicket(ticketId);
+        ProjectMember current = currentUserResolver.requireMember(ticket.getProject());
+        // Матрица: редактирование — тестировщик и автор тикета; статус-правила — промт 04
+        if (!current.hasRole(ProjectRole.TESTER)
+                || !ticket.getAuthor().getId().equals(current.getId())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "Редактировать тикет может только его автор (тестировщик)");
+        }
         ticket.setTitle(dto.title());
         ticket.setDescription(dto.description());
         ticket.setPriority(dto.priority());
@@ -105,17 +120,18 @@ public class TicketService {
 
     @Transactional
     public void delete(UUID ticketId) {
-        ticketRepository.delete(getTicket(ticketId));
+        Ticket ticket = getTicket(ticketId);
+        ProjectMember current = currentUserResolver.requireMember(ticket.getProject());
+        // Матрица: удаление тикета — тимлид
+        if (!current.hasRole(ProjectRole.TEAM_LEAD)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "Удалить тикет может только тимлид");
+        }
+        ticketRepository.delete(ticket);
     }
 
     private Ticket getTicket(UUID ticketId) {
         return ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Тикет не найден"));
-    }
-
-    /** Проверка существования тикета для вложений (404, если нет). */
-    UUID getTicketIdIfExists(UUID ticketId) {
-        return getTicket(ticketId).getId();
     }
 
     /** Тикет для вложений (внутри одной транзакции с сохранением). */

@@ -7,19 +7,20 @@ import com.bugtracker.domain.User;
 import com.bugtracker.repository.ProjectMemberRepository;
 import com.bugtracker.repository.UserRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 /**
- * ВРЕМЕННЫЙ резолвер текущего пользователя для структурного CRUD (промт 02):
- * до появления JWT-авторизации (промт 03) «текущий пользователь» передаётся
- * заголовком X-Current-User (никнейм). В промте 03 источник сменится на JWT-principal,
- * логика же «пользователь -> участник проекта» останется той же.
+ * Резолвер текущего пользователя и его участия в проекте.
+ * С промта 03 пользователь берётся из JWT-principal (subject = идентификатор
+ * пользователя), логика «пользователь -> участник проекта» сохранена с промта 02.
  */
 @Component
 public class CurrentUserResolver {
-
-    /** Временный заголовок с никнеймом текущего пользователя. */
-    public static final String CURRENT_USER_HEADER = "X-Current-User";
 
     private final UserRepository userRepository;
     private final ProjectMemberRepository projectMemberRepository;
@@ -29,19 +30,19 @@ public class CurrentUserResolver {
         this.projectMemberRepository = projectMemberRepository;
     }
 
-    /** Текущий пользователь по заголовку; отсутствие заголовка - 400. */
-    public User requireUser(String headerValue) {
-        if (headerValue == null || headerValue.isBlank()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST,
-                    "Не указан текущий пользователь (заголовок " + CURRENT_USER_HEADER + ")");
+    /** Текущий пользователь по JWT; токена в контексте нет — 401. */
+    public User requireUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "Требуется авторизация");
         }
-        return userRepository.findByNickname(headerValue.trim())
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Пользователь не найден"));
+        return userRepository.findById(UUID.fromString(jwt.getSubject()))
+                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "Пользователь не найден"));
     }
 
-    /** Участие текущего пользователя в проекте; не участник - 403. */
-    public ProjectMember requireMember(Project project, String headerValue) {
-        User user = requireUser(headerValue);
+    /** Участие текущего пользователя в проекте; не участник — 403. */
+    public ProjectMember requireMember(Project project) {
+        User user = requireUser();
         return projectMemberRepository.findByProject_IdAndUser_Id(project.getId(), user.getId())
                 .orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN,
                         "Текущий пользователь не является участником проекта"));
