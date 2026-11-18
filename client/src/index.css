@@ -1,68 +1,260 @@
+/*
+ * Дизайн-токены и базовые компоненты по Figma Ui-kit (файл wireframes):
+ * фон #F8FAFC, карточки #FFFFFF c рамкой #E2E8F0 и радиусом 12px,
+ * текст #0F172A / #64748B, акцент #2563EB, ошибка #DC2626, шрифт Inter.
+ */
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-text: #0f172a;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #6b7280;
+  --color-text-strong: #111111;
+  --color-accent: #2563eb;
+  --color-accent-soft: #f0f9ff;
+  --color-danger: #dc2626;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+/* --- Шапка (Header, Ui-kit) --- */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  padding: 0 40px 0 60px;
+  background: var(--color-surface);
+  border-bottom: 2px solid var(--color-border);
 }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
+.app-title {
+  color: var(--color-text);
+  font-size: 28px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-profile {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.app-nickname {
+  color: var(--color-text);
+  font-size: 14px;
   font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+/* --- Кнопки (Баг-трекер / Button) --- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--radius-control);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.btn-primary {
+  border: none;
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-secondary {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* --- Поля форм (Баг-трекер / Input) --- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-label {
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.field-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.field-input:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.form-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* --- Экраны входа и регистрации (макет Authentication) --- */
+
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 72px);
+  padding: 40px 20px;
+}
+
+.auth-box {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 400px;
+  padding: 32px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+}
+
+.auth-tabs {
+  display: flex;
+  height: 44px;
+}
+
+.auth-tab {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-strong);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.auth-tab-active {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.auth-tab-inactive {
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.auth-submit {
+  width: 100%;
+}
+
+/* --- Разделы проекта (макет «Обзор проекта») --- */
+
+.project-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 40px 120px;
+}
+
+.back-link {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--color-text);
+}
+
+.project-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.project-tab {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 20px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.project-tab-active {
+  margin-bottom: -1px;
+  border-bottom: 2px solid var(--color-text-strong);
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+/* --- Заглушки страниц (промт 06 — только каркас) --- */
+
+.placeholder-card {
+  padding: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.placeholder-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.placeholder-text {
+  margin: 0;
+  color: var(--color-text-secondary);
 }
