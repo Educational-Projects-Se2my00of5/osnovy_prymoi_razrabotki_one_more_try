@@ -6,6 +6,7 @@ import com.bugtracker.api.dto.UpdateTicketDto;
 import com.bugtracker.api.error.BusinessException;
 import com.bugtracker.api.mapper.TicketMapper;
 import com.bugtracker.domain.Attachment;
+import com.bugtracker.domain.FixRecord;
 import com.bugtracker.domain.Project;
 import com.bugtracker.domain.ProjectMember;
 import com.bugtracker.domain.ProjectRole;
@@ -13,6 +14,7 @@ import com.bugtracker.domain.Ticket;
 import com.bugtracker.domain.TicketPriority;
 import com.bugtracker.domain.TicketStatus;
 import com.bugtracker.repository.AttachmentRepository;
+import com.bugtracker.repository.FixRecordRepository;
 import com.bugtracker.repository.TicketRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,25 +28,29 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Структурный CRUD тикетов. Жизненный цикл (статусы) появится в промте 04:
- * создание ставит статус CREATED, редактирование статус не меняет.
+ * Структурный CRUD тикетов. Создание ставит статус CREATED, редактирование
+ * статус не меняет (и запрещено для «Закрыт» — сценарий 7). Переходы
+ * жизненного цикла — в TicketLifecycleService (промт 04).
  */
 @Service
 public class TicketService {
 
     private final TicketRepository ticketRepository;
     private final AttachmentRepository attachmentRepository;
+    private final FixRecordRepository fixRecordRepository;
     private final ProjectService projectService;
     private final CurrentUserResolver currentUserResolver;
     private final TicketMapper ticketMapper;
 
     public TicketService(TicketRepository ticketRepository,
                          AttachmentRepository attachmentRepository,
+                         FixRecordRepository fixRecordRepository,
                          ProjectService projectService,
                          CurrentUserResolver currentUserResolver,
                          TicketMapper ticketMapper) {
         this.ticketRepository = ticketRepository;
         this.attachmentRepository = attachmentRepository;
+        this.fixRecordRepository = fixRecordRepository;
         this.projectService = projectService;
         this.currentUserResolver = currentUserResolver;
         this.ticketMapper = ticketMapper;
@@ -59,7 +65,7 @@ public class TicketService {
         List<Ticket> tickets = ticketRepository
                 .findAll(TicketSpecifications.forProject(project.getId(), query, priority, assignedMemberId));
         tickets = sortTickets(tickets, sort, order);
-        return toDtosWithAttachments(tickets);
+        return toDtosWithRelations(tickets);
     }
 
     /** Сортировка в памяти: «приоритет» требует неалфавитного порядка (HIGH > MEDIUM > LOW). */
@@ -79,7 +85,9 @@ public class TicketService {
         Ticket ticket = getTicket(ticketId);
         // Просмотр тикета — только участники проекта
         currentUserResolver.requireMember(ticket.getProject());
-        return ticketMapper.toDto(ticket, attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
+        return ticketMapper.toDto(ticket,
+                attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId),
+                fixRecordRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
     }
 
     @Transactional
@@ -99,7 +107,7 @@ public class TicketService {
                 .author(author)
                 .build();
         // saveAndFlush: чтобы @CreationTimestamp заполнил createdAt до маппинга в DTO.
-        return ticketMapper.toDto(ticketRepository.saveAndFlush(ticket), List.of());
+        return ticketMapper.toDto(ticketRepository.saveAndFlush(ticket), List.of(), List.of());
     }
 
     @Transactional
@@ -111,11 +119,15 @@ public class TicketService {
                 || !ticket.getAuthor().getId().equals(current.getId())) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "Редактировать тикет может только его автор (тестировщик)");
         }
+        // Сценарий 7: предусловие «статус тикета ≠ Закрыт»
+        if (ticket.getStatus() == TicketStatus.CLOSED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Закрытый тикет нельзя редактировать");
+        }
         ticket.setTitle(dto.title());
         ticket.setDescription(dto.description());
-        ticket.setPriority(dto.priority());
         return ticketMapper.toDto(ticketRepository.save(ticket),
-                attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
+                attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId),
+                fixRecordRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
     }
 
     @Transactional
@@ -139,17 +151,24 @@ public class TicketService {
         return getTicket(ticketId);
     }
 
-    /** Маппинг списка тикетов с вложениями, вложения берутся одним запросом. */
-    private List<TicketDto> toDtosWithAttachments(List<Ticket> tickets) {
+    /** Маппинг списка тикетов с вложениями и записями исправлений, обе коллекции берутся одним запросом. */
+    private List<TicketDto> toDtosWithRelations(List<Ticket> tickets) {
         List<UUID> ticketIds = tickets.stream().map(Ticket::getId).toList();
-        Map<UUID, List<Attachment>> byTicket = ticketIds.isEmpty()
+        Map<UUID, List<Attachment>> attachmentsByTicket = ticketIds.isEmpty()
                 ? Map.of()
                 : attachmentRepository.findByTicket_IdIn(ticketIds).stream()
                         .sorted(Comparator.comparing(Attachment::getCreatedAt))
                         .collect(Collectors.groupingBy(a -> a.getTicket().getId()));
+        Map<UUID, List<FixRecord>> recordsByTicket = ticketIds.isEmpty()
+                ? Map.of()
+                : fixRecordRepository.findByTicket_IdIn(ticketIds).stream()
+                        .sorted(Comparator.comparing(FixRecord::getCreatedAt))
+                        .collect(Collectors.groupingBy(r -> r.getTicket().getId()));
         List<TicketDto> result = new ArrayList<>();
         for (Ticket ticket : tickets) {
-            result.add(ticketMapper.toDto(ticket, byTicket.getOrDefault(ticket.getId(), List.of())));
+            result.add(ticketMapper.toDto(ticket,
+                    attachmentsByTicket.getOrDefault(ticket.getId(), List.of()),
+                    recordsByTicket.getOrDefault(ticket.getId(), List.of())));
         }
         return result;
     }

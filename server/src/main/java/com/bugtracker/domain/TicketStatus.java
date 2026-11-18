@@ -10,5 +10,16 @@ public enum TicketStatus {
     IN_PROGRESS,
     RESOLVED,
     REOPENED,
-    CLOSED
+    CLOSED;
+
+    /** Название статуса из диаграмм — для сообщений об ошибках переходов. */
+    public String getDisplayName() {
+        return switch (this) {
+            case CREATED -> "Создан";
+            case IN_PROGRESS -> "В работе";
+            case RESOLVED -> "Исправлен";
+            case REOPENED -> "Возвращён";
+            case CLOSED -> "Закрыт";
+        };
+    }
 }
