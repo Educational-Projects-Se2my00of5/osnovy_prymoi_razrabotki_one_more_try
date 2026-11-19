@@ -18,6 +18,12 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, UU
 
     boolean existsByProject_IdAndUser_Id(UUID projectId, UUID userId);
 
+    long countByProject_Id(UUID projectId);
+
+    /** Число участников по проектам — счётчики карточек списка проектов одним запросом. */
+    @Query("select m.project.id as projectId, count(m) as total from ProjectMember m group by m.project.id")
+    List<ProjectMemberCount> countMembersByProject();
+
     /** Число участников проекта с данной ролью (join по коллекции ролей). */
     @Query("select count(m) from ProjectMember m join m.roles r where m.project.id = :projectId and r = :role")
     long countByProjectIdAndRole(@Param("projectId") UUID projectId, @Param("role") ProjectRole role);
@@ -36,4 +42,10 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, UU
     boolean hasProjectRole(@Param("projectId") UUID projectId,
                            @Param("userId") UUID userId,
                            @Param("role") ProjectRole role);
+
+    interface ProjectMemberCount {
+        UUID getProjectId();
+
+        long getTotal();
+    }
 }

@@ -14,6 +14,7 @@ import java.util.UUID;
 public record TicketDto(
         UUID id,
         UUID projectId,
+        Long number,
         String title,
         String description,
         LocalDateTime deadline,

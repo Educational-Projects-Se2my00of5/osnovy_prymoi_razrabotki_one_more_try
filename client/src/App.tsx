@@ -13,7 +13,7 @@ import { TicketsPage } from './pages/TicketsPage';
 
 /**
  * Маршруты по таблице IA (docs/diagrams/06_информационная-архитектура.md).
- * Формы — модалки поверх страниц, появятся в промте 07.
+ * Формы — модалки поверх страниц.
  */
 export default function App() {
   return (

@@ -43,6 +43,10 @@ public class Ticket {
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
 
+    /** Сквозной номер тикета для отображения «#N» (последовательность ticket_number_seq). */
+    @Column(nullable = false, unique = true)
+    private Long number;
+
     @Column(nullable = false)
     private String title;
 

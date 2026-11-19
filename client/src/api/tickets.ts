@@ -1,9 +1,10 @@
 import { request } from './client';
-import type { AttachmentDto, FixRecordDto, TicketDto, TicketPriority, Uuid } from './types';
+import type { AttachmentDto, FixRecordDto, TicketDto, TicketPriority, TicketStatus, Uuid } from './types';
 
 /** Фильтры и сортировка списка тикетов (сценарий 3). */
 export type TicketFilters = {
   query?: string;
+  status?: TicketStatus;
   priority?: TicketPriority;
   assignedId?: Uuid;
   sort?: 'createdAt' | 'priority';
@@ -67,6 +68,14 @@ export function closeTicket(ticketId: Uuid, testerComment?: string): Promise<Tic
 /** Назначить ответственного (сценарий 5): null — «Оставить пустым». */
 export function assignDeveloper(ticketId: Uuid, assignedId: Uuid | null): Promise<TicketDto> {
   return request<TicketDto>(`/tickets/${ticketId}/assign`, { method: 'POST', body: { assignedId } });
+}
+
+/**
+ * «Назначить на себя» (макет карточки): только ответственный, статус
+ * не меняется. Доступно разработчику, если ответственный не назначен.
+ */
+export function assignSelf(ticketId: Uuid): Promise<TicketDto> {
+  return request<TicketDto>(`/tickets/${ticketId}/assign-self`, { method: 'POST' });
 }
 
 /** Назначить дедлайн (матрица: тимлид); null — снять. Формат: ISO 8601. */

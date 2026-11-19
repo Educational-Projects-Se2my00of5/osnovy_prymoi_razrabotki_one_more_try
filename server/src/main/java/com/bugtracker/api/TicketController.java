@@ -10,6 +10,7 @@ import com.bugtracker.api.dto.TesterCommentDto;
 import com.bugtracker.api.dto.TicketDto;
 import com.bugtracker.api.dto.UpdateTicketDto;
 import com.bugtracker.domain.TicketPriority;
+import com.bugtracker.domain.TicketStatus;
 import com.bugtracker.service.TicketLifecycleService;
 import com.bugtracker.service.TicketService;
 import jakarta.validation.Valid;
@@ -47,11 +48,12 @@ public class TicketController {
     @GetMapping("/projects/{projectId}/tickets")
     public List<TicketDto> list(@PathVariable UUID projectId,
                                 @RequestParam(required = false) String query,
+                                @RequestParam(required = false) TicketStatus status,
                                 @RequestParam(required = false) TicketPriority priority,
                                 @RequestParam(required = false) UUID assignedId,
                                 @RequestParam(required = false) String sort,
                                 @RequestParam(required = false) String order) {
-        return ticketService.list(projectId, query, priority, assignedId, sort, order);
+        return ticketService.list(projectId, query, status, priority, assignedId, sort, order);
     }
 
     @PostMapping("/projects/{projectId}/tickets")
@@ -115,6 +117,15 @@ public class TicketController {
     public TicketDto assign(@PathVariable UUID ticketId,
                             @RequestBody(required = false) AssignDeveloperDto dto) {
         return lifecycleService.assignDeveloper(ticketId, dto);
+    }
+
+    /**
+     * «Назначить на себя» (кнопка карточки тикета, промт 07): разработчик
+     * становится ответственным, статус не меняется.
+     */
+    @PostMapping("/tickets/{ticketId}/assign-self")
+    public TicketDto assignSelf(@PathVariable UUID ticketId) {
+        return lifecycleService.assignToSelf(ticketId);
     }
 
     /** Назначить дедлайн (матрица: тимлид); null — снять. */

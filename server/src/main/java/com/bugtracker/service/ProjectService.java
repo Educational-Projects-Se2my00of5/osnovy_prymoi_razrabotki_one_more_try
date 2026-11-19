@@ -11,41 +11,57 @@ import com.bugtracker.domain.ProjectRole;
 import com.bugtracker.domain.User;
 import com.bugtracker.repository.ProjectMemberRepository;
 import com.bugtracker.repository.ProjectRepository;
+import com.bugtracker.repository.TicketRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * CRUD проектов (сценарий 1): создатель проекта сразу становится
- * участником с ролью TEAM_LEAD.
+ * участником с ролью TEAM_LEAD. В DTO отдаются счётчики тикетов и участников
+ * для карточек списка проектов и вкладок (макеты промта 07).
  */
 @Service
 public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final TicketRepository ticketRepository;
     private final CurrentUserResolver currentUserResolver;
     private final ProjectMapper projectMapper;
 
     public ProjectService(ProjectRepository projectRepository,
                           ProjectMemberRepository projectMemberRepository,
+                          TicketRepository ticketRepository,
                           CurrentUserResolver currentUserResolver,
                           ProjectMapper projectMapper) {
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
+        this.ticketRepository = ticketRepository;
         this.currentUserResolver = currentUserResolver;
         this.projectMapper = projectMapper;
     }
 
     @Transactional(readOnly = true)
     public List<ProjectDto> list() {
+        // Счётчики по всем проектам — двумя групповыми запросами вместо N+1.
+        Map<UUID, Long> ticketCounts = ticketRepository.countTicketsByProject().stream()
+                .collect(Collectors.toMap(TicketRepository.ProjectTicketCount::getProjectId,
+                        TicketRepository.ProjectTicketCount::getTotal));
+        Map<UUID, Long> memberCounts = projectMemberRepository.countMembersByProject().stream()
+                .collect(Collectors.toMap(ProjectMemberRepository.ProjectMemberCount::getProjectId,
+                        ProjectMemberRepository.ProjectMemberCount::getTotal));
         return projectRepository.findAll(Sort.by(Sort.Direction.ASC, "createdAt")).stream()
-                .map(projectMapper::toDto)
+                .map(project -> projectMapper.toDto(project,
+                        ticketCounts.getOrDefault(project.getId(), 0L),
+                        memberCounts.getOrDefault(project.getId(), 0L)))
                 .toList();
     }
 
@@ -58,17 +74,17 @@ public class ProjectService {
                 .build();
         // saveAndFlush: чтобы @CreationTimestamp заполнил createdAt до маппинга в DTO.
         projectRepository.saveAndFlush(project);
-        projectMemberRepository.save(ProjectMember.builder()
+        projectMemberRepository.saveAndFlush(ProjectMember.builder()
                 .project(project)
                 .user(creator)
                 .roles(Set.of(ProjectRole.TEAM_LEAD))
                 .build());
-        return projectMapper.toDto(project);
+        return toDto(project);
     }
 
     @Transactional(readOnly = true)
     public ProjectDto get(UUID projectId) {
-        return projectMapper.toDto(getProject(projectId));
+        return toDto(getProject(projectId));
     }
 
     @Transactional
@@ -77,7 +93,7 @@ public class ProjectService {
         requireTeamLead(project);
         project.setTitle(dto.title());
         project.setDescription(dto.description());
-        return projectMapper.toDto(projectRepository.save(project));
+        return toDto(projectRepository.save(project));
     }
 
     @Transactional
@@ -95,6 +111,12 @@ public class ProjectService {
     Project getProject(UUID projectId) {
         return projectRepository.findById(projectId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Проект не найден"));
+    }
+
+    private ProjectDto toDto(Project project) {
+        return projectMapper.toDto(project,
+                ticketRepository.countByProject_Id(project.getId()),
+                projectMemberRepository.countByProject_Id(project.getId()));
     }
 
     /**

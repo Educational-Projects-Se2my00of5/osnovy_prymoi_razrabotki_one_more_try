@@ -204,6 +204,27 @@ public class TicketLifecycleService {
         return toDto(ticketRepository.save(ticket));
     }
 
+    /**
+     * «Назначить на себя» (промт 07): разработчик проекта становится ответственным,
+     * статус не меняется (в отличие от «Взять в работу»). Если ответственный уже
+     * назначен другому разработчику — 409; повторное назначение на себя идемпотентно.
+     */
+    @Transactional
+    public TicketDto assignToSelf(UUID ticketId) {
+        Ticket ticket = ticketService.getTicketById(ticketId);
+        ProjectMember developer = currentUserResolver.requireMember(ticket.getProject());
+        if (!developer.hasRole(ProjectRole.DEVELOPER)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN,
+                    "Назначить тикет на себя может только разработчик");
+        }
+        requireActive(ticket);
+        if (ticket.getAssigned() != null && !ticket.getAssigned().getId().equals(developer.getId())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Ответственный уже назначен другому разработчику");
+        }
+        ticket.setAssigned(developer);
+        return toDto(ticketRepository.save(ticket));
+    }
+
     /** Назначить дедлайн (матрица: тимлид); null — снять дедлайн. Статус не меняется. */
     @Transactional
     public TicketDto setDeadline(UUID ticketId, DeadlineDto dto) {

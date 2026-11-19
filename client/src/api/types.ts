@@ -30,19 +30,22 @@ export interface AuthResponseDto {
   user: UserDto;
 }
 
-/** Проект (ProjectDto). */
+/** Проект (ProjectDto), счётчики — для карточек и вкладок (промт 07). */
 export interface ProjectDto {
   id: Uuid;
   title: string;
   description: string | null;
   createdAt: string;
+  ticketCount: number;
+  memberCount: number;
 }
 
-/** Участник проекта (MemberDto). */
+/** Участник проекта (MemberDto); inProgressCount — тикеты «В работе» на нём. */
 export interface MemberDto {
   id: Uuid;
   user: UserDto;
   roles: ProjectRole[];
+  inProgressCount: number;
 }
 
 /** Краткая ссылка на участника в тикете: автор или назначенный разработчик (TicketMemberDto). */
@@ -78,6 +81,8 @@ export interface FixRecordDto {
 export interface TicketDto {
   id: Uuid;
   projectId: Uuid;
+  /** Сквозной номер для отображения «#N». */
+  number: number;
   title: string;
   description: string;
   deadline: string | null;
