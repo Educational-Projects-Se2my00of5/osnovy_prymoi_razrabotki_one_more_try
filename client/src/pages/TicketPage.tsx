@@ -1,6 +1,887 @@
-import { Placeholder } from '../components/Placeholder';
+import { useCallback, useEffect, useState } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ApiError } from '../api/ApiError';
+import {
+  assignDeveloper,
+  assignSelf,
+  closeTicket,
+  deleteTicket,
+  getTicket,
+  reopenTicket,
+  setDeadline,
+  setPriority,
+  submitForReview,
+  takeToWork,
+  updateTicket,
+  uploadAttachments,
+} from '../api/tickets';
+import type { MemberDto, TicketDto, TicketPriority } from '../api/types';
+import { PriorityBadge, StatusBadge } from '../components/Badges';
+import { Modal } from '../components/Modal';
+import { hasRole, useProject } from '../project/project-context';
+import {
+  formatFileSize,
+  formatLongDate,
+  fromDateInputValue,
+  PRIORITY_LABELS,
+  PRIORITY_OPTIONS,
+  toDateInputValue,
+  VERDICT_LABELS,
+} from '../utils/display';
+import { errorMessage } from '../utils/errors';
 
-/** Карточка тикета (IA). Данные и формы жизненного цикла — промт 07. */
+type TicketModal = 'submit' | 'reopen' | 'close' | 'edit' | 'delete' | 'assign' | 'priority' | 'deadline' | null;
+
+/**
+ * Карточка тикета (макет «Карточка тикета»): описание, вложения, история
+ * исправлений; справа — статус, ответственный, срок, автор и кнопки
+ * жизненного цикла по матрице прав.
+ */
 export function TicketPage() {
-  return <Placeholder title="Карточка тикета" />;
+  const { projectId = '', ticketId = '' } = useParams<{ projectId: string; ticketId: string }>();
+  const navigate = useNavigate();
+  const { project, members, currentMember, reload } = useProject();
+
+  const [ticket, setTicket] = useState<TicketDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [modal, setModal] = useState<TicketModal>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const loadTicket = useCallback(async () => {
+    setError(null);
+    try {
+      setTicket(await getTicket(ticketId));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось загрузить тикет');
+    } finally {
+      setLoading(false);
+    }
+  }, [ticketId]);
+
+  useEffect(() => {
+    void loadTicket();
+  }, [loadTicket]);
+
+  /** Действия жизненного цикла возвращают DTO без вложений — перечитываем карточку. */
+  const refresh = async () => {
+    await loadTicket();
+    await reload();
+  };
+
+  const handleTake = async () => {
+    setActionError(null);
+    try {
+      await takeToWork(ticketId);
+      await refresh();
+    } catch (err) {
+      setActionError(errorMessage(err, 'Не удалось взять тикет в работу'));
+    }
+  };
+
+  const handleAssignSelf = async () => {
+    setActionError(null);
+    try {
+      await assignSelf(ticketId);
+      await refresh();
+    } catch (err) {
+      setActionError(errorMessage(err, 'Не удалось назначить тикет на себя'));
+    }
+  };
+
+  const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (files.length === 0) {
+      return;
+    }
+    setUploading(true);
+    setActionError(null);
+    try {
+      await uploadAttachments(ticketId, files);
+      await loadTicket();
+    } catch (err) {
+      setActionError(errorMessage(err, 'Не удалось загрузить файлы'));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="ticket-page">
+        <p className="muted">Загрузка…</p>
+      </div>
+    );
+  }
+
+  if (error || !ticket) {
+    return (
+      <div className="ticket-page">
+        <Link to={`/projects/${projectId}/tickets`} className="back-link">
+          ← Назад к проекту
+        </Link>
+        <div className="empty-state">{error ?? 'Тикет не найден'}</div>
+      </div>
+    );
+  }
+
+  const isTeamLead = hasRole(currentMember, 'TEAM_LEAD');
+  const isTester = hasRole(currentMember, 'TESTER');
+  const isDeveloper = hasRole(currentMember, 'DEVELOPER');
+  const isAuthor = ticket.author.memberId === currentMember?.id;
+  const isAssigned = ticket.assigned?.memberId === currentMember?.id;
+  const isActive = ticket.status !== 'CLOSED';
+
+  const canSubmit = isDeveloper && isAssigned && ticket.status === 'IN_PROGRESS';
+  const canReopen = isTester && isAuthor && ticket.status === 'RESOLVED';
+  const canTake =
+    isDeveloper &&
+    (((ticket.status === 'CREATED' || ticket.status === 'REOPENED') &&
+      (ticket.assigned === null || isAssigned)) ||
+      (ticket.status === 'RESOLVED' && isAssigned));
+  const canClose = isActive && ((isTester && isAuthor && ticket.status === 'RESOLVED') || isTeamLead);
+  const canEdit = isTester && isAuthor && isActive;
+  const canDelete = isTeamLead;
+  const canAssign = isTeamLead && isActive;
+  const canAssignSelf = isDeveloper && isActive && ticket.assigned === null;
+  const canChangePriority = isTeamLead && isActive;
+  const canChangeDeadline = isTeamLead && isActive;
+  const canUpload = isTester && isAuthor;
+  const developers = members.filter((member) => hasRole(member, 'DEVELOPER'));
+
+  return (
+    <div className="ticket-page">
+      <Link to={`/projects/${project.id}`} className="back-link">
+        ← Назад к проекту
+      </Link>
+      <h1 className="page-title">{ticket.title}</h1>
+
+      <div className="ticket-layout">
+        <div className="card ticket-main">
+          <section className="detail-section">
+            <h2 className="detail-title">Описание</h2>
+            <p className="detail-text">{ticket.description}</p>
+          </section>
+
+          <div className="card-divider" />
+
+          <section className="detail-section">
+            <h2 className="detail-title">Вложения</h2>
+            {ticket.attachments.length === 0 ? (
+              <p className="muted">Нет вложений.</p>
+            ) : (
+              <div className="chips">
+                {ticket.attachments.map((attachment) => (
+                  <a
+                    key={attachment.id}
+                    className="chip chip-file"
+                    href={attachment.fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {attachment.fileName}{' '}
+                    <span className="chip-size">({formatFileSize(attachment.fileSize)})</span>
+                  </a>
+                ))}
+              </div>
+            )}
+            {canUpload && (
+              <div className="attachment-upload">
+                <label className={uploading ? 'btn btn-secondary btn-small btn-disabled' : 'btn btn-secondary btn-small'}>
+                  {uploading ? 'Загружаем…' : 'Прикрепить файлы'}
+                  <input type="file" multiple hidden onChange={handleUpload} disabled={uploading} />
+                </label>
+              </div>
+            )}
+          </section>
+
+          <div className="card-divider" />
+
+          <section className="detail-section">
+            <h2 className="detail-title">Фиксация исправлений</h2>
+            {ticket.fixRecords.length === 0 ? (
+              <p className="muted">Записей пока нет.</p>
+            ) : (
+              <div className="record-list">
+                {ticket.fixRecords.map((record) => (
+                  <article key={record.id} className="record-card">
+                    <div className="record-header">
+                      <h3 className="record-title">{record.author.nickname}</h3>
+                      <span className="badge">{VERDICT_LABELS[record.verdict]}</span>
+                    </div>
+                    <div className="record-row">
+                      <span className="record-label">Релиз:</span> {record.release}
+                    </div>
+                    <div className="record-row">
+                      <span className="record-label">Коммиты:</span>
+                      <div className="chips">
+                        {record.commitLinks.map((link) => (
+                          <a key={link} className="chip chip-link" href={link} target="_blank" rel="noreferrer">
+                            {link}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="record-row">
+                      <span className="record-label">Тестировщик:</span> {record.tester?.nickname ?? '—'}
+                    </div>
+                    <div className="record-row">
+                      <span className="record-label">Комментарий:</span> {record.testerComment ?? '—'}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside className="card ticket-sidebar">
+          <div className="sidebar-section">
+            <span className="sidebar-label">Статус</span>
+            <StatusBadge status={ticket.status} />
+          </div>
+
+          <div className="sidebar-section">
+            <div className="sidebar-label-row">
+              <span className="sidebar-label">Приоритет</span>
+              {canChangePriority && (
+                <button type="button" className="link-button" onClick={() => setModal('priority')}>
+                  Изменить
+                </button>
+              )}
+            </div>
+            <PriorityBadge priority={ticket.priority} />
+          </div>
+
+          <div className="sidebar-section">
+            <div className="sidebar-label-row">
+              <span className="sidebar-label">Ответственный</span>
+              {canAssign && (
+                <button type="button" className="link-button" onClick={() => setModal('assign')}>
+                  Изменить
+                </button>
+              )}
+            </div>
+            <span className="sidebar-value">{ticket.assigned?.nickname ?? 'Не назначен'}</span>
+            {canAssignSelf && (
+              <button type="button" className="link-button" onClick={handleAssignSelf}>
+                назначить на себя
+              </button>
+            )}
+          </div>
+
+          <div className="sidebar-section">
+            <div className="sidebar-label-row">
+              <span className="sidebar-label">Срок</span>
+              {canChangeDeadline && (
+                <button type="button" className="link-button" onClick={() => setModal('deadline')}>
+                  Календарь
+                </button>
+              )}
+            </div>
+            <span className="sidebar-value">
+              {ticket.deadline ? formatLongDate(ticket.deadline) : 'Не задан'}
+            </span>
+          </div>
+
+          <div className="sidebar-section">
+            <span className="sidebar-label">Автор</span>
+            <span className="sidebar-value">{ticket.author.nickname}</span>
+          </div>
+
+          <div className="sidebar-actions">
+            {canSubmit && (
+              <button type="button" className="btn btn-soft btn-block" onClick={() => setModal('submit')}>
+                Передать на проверку
+              </button>
+            )}
+            {canReopen && (
+              <button type="button" className="btn btn-soft btn-block" onClick={() => setModal('reopen')}>
+                Вернуть тикет
+              </button>
+            )}
+            {canTake && (
+              <button type="button" className="btn btn-soft btn-block" onClick={handleTake}>
+                Взять тикет в работу
+              </button>
+            )}
+            {canClose && (
+              <button type="button" className="btn btn-soft btn-block" onClick={() => setModal('close')}>
+                Закрыть
+              </button>
+            )}
+            {canEdit && (
+              <button type="button" className="btn btn-secondary btn-block" onClick={() => setModal('edit')}>
+                Редактировать
+              </button>
+            )}
+            {canDelete && (
+              <button type="button" className="btn btn-danger btn-block" onClick={() => setModal('delete')}>
+                Удалить
+              </button>
+            )}
+          </div>
+          {actionError && <p className="form-error">{actionError}</p>}
+        </aside>
+      </div>
+
+      {modal === 'submit' && (
+        <SubmitReviewModal
+          ticket={ticket}
+          onClose={() => setModal(null)}
+          onSubmit={async (release, commitLinks) => {
+            await submitForReview(ticket.id, { release, commitLinks });
+            await refresh();
+          }}
+        />
+      )}
+      {modal === 'reopen' && (
+        <CommentModal
+          title={`Возврат на доработку тикета #${ticket.number}`}
+          submitLabel="Вернуть тикет"
+          onClose={() => setModal(null)}
+          onSubmit={async (comment) => {
+            await reopenTicket(ticket.id, comment);
+            await refresh();
+          }}
+        />
+      )}
+      {modal === 'close' && (
+        <CommentModal
+          title={`Закрытие тикета #${ticket.number}`}
+          submitLabel="Закрыть тикет"
+          onClose={() => setModal(null)}
+          onSubmit={async (comment) => {
+            await closeTicket(ticket.id, comment);
+            await refresh();
+          }}
+        />
+      )}
+      {modal === 'edit' && (
+        <EditTicketModal
+          ticket={ticket}
+          onClose={() => setModal(null)}
+          onSubmit={async (title, description) => {
+            await updateTicket(ticket.id, { title, description });
+            await refresh();
+          }}
+        />
+      )}
+      {modal === 'delete' && (
+        <DeleteTicketModal
+          ticket={ticket}
+          onClose={() => setModal(null)}
+          onSubmit={async () => {
+            await deleteTicket(ticket.id);
+            await reload();
+            navigate(`/projects/${project.id}/tickets`);
+          }}
+        />
+      )}
+      {modal === 'assign' && (
+        <AssignModal
+          developers={developers}
+          currentAssignedId={ticket.assigned?.memberId ?? null}
+          onClose={() => setModal(null)}
+          onSubmit={async (memberId) => {
+            await assignDeveloper(ticket.id, memberId);
+            await refresh();
+          }}
+        />
+      )}
+      {modal === 'priority' && (
+        <PriorityModal
+          priority={ticket.priority}
+          onClose={() => setModal(null)}
+          onSubmit={async (priority) => {
+            await setPriority(ticket.id, priority);
+            await refresh();
+          }}
+        />
+      )}
+      {modal === 'deadline' && (
+        <DeadlineModal
+          deadline={ticket.deadline}
+          onClose={() => setModal(null)}
+          onSubmit={async (deadline) => {
+            await setDeadline(ticket.id, deadline);
+            await refresh();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* --- Модалки карточки тикета --- */
+
+interface ModalShellProps {
+  onClose: () => void;
+}
+
+interface SubmitReviewModalProps extends ModalShellProps {
+  ticket: TicketDto;
+  onSubmit: (release: string, commitLinks: string[]) => Promise<void>;
+}
+
+/** Передача на проверку (сценарий 10): релиз и хотя бы одна ссылка обязательны. */
+function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps) {
+  const [release, setRelease] = useState('');
+  const [links, setLinks] = useState<string[]>(['']);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const updateLink = (index: number, value: string) => {
+    setLinks(links.map((link, position) => (position === index ? value : link)));
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const filledLinks = links.map((link) => link.trim()).filter(Boolean);
+    if (!release.trim() || filledLinks.length === 0) {
+      setError('Заполните обязательные поля');
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onSubmit(release.trim(), filledLinks);
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err, 'Не удалось передать тикет на проверку'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={`Передача на проверку тикета #${ticket.number}`}
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Отмена
+          </button>
+          <button type="submit" form="submit-review-form" className="btn btn-primary" disabled={submitting}>
+            Передать на проверку
+          </button>
+        </>
+      }
+    >
+      <form id="submit-review-form" className="modal-form" onSubmit={handleSubmit}>
+        <label className="field">
+          <span className="field-label">Релиз *</span>
+          <input
+            className={error && !release.trim() ? 'field-input field-input-invalid' : 'field-input'}
+            value={release}
+            onChange={(event) => setRelease(event.target.value)}
+            placeholder="например, v1.0.4"
+            autoFocus
+          />
+        </label>
+        <div className="field">
+          <span className="field-label">Коммиты *</span>
+          {links.map((link, index) => (
+            <div key={index} className="link-row">
+              <input
+                className="field-input"
+                value={link}
+                onChange={(event) => updateLink(index, event.target.value)}
+                placeholder="https://gitlab.com/project/mr/48"
+              />
+              {links.length > 1 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  aria-label="Удалить ссылку"
+                  onClick={() => setLinks(links.filter((_, position) => position !== index))}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+          <button type="button" className="btn btn-secondary btn-small link-add" onClick={() => setLinks([...links, ''])}>
+            +
+          </button>
+        </div>
+        {error && <p className="form-error">{error}</p>}
+      </form>
+    </Modal>
+  );
+}
+
+interface CommentModalProps extends ModalShellProps {
+  title: string;
+  submitLabel: string;
+  onSubmit: (comment: string | undefined) => Promise<void>;
+}
+
+/** Возврат и закрытие: комментарий необязателен (решение №1). */
+function CommentModal({ title, submitLabel, onClose, onSubmit }: CommentModalProps) {
+  const [comment, setComment] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onSubmit(comment.trim() || undefined);
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err, 'Не удалось выполнить действие'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Отмена
+          </button>
+          <button type="submit" form="comment-form" className="btn btn-primary" disabled={submitting}>
+            {submitLabel}
+          </button>
+        </>
+      }
+    >
+      <form id="comment-form" className="modal-form" onSubmit={handleSubmit}>
+        <label className="field">
+          <span className="field-label">Комментарий (необязательно)</span>
+          <textarea
+            className="field-input field-textarea"
+            rows={4}
+            value={comment}
+            onChange={(event) => setComment(event.target.value)}
+            placeholder="Опишите, какие ошибки остались или что воспроизвелось повторно…"
+            autoFocus
+          />
+        </label>
+        {error && <p className="form-error">{error}</p>}
+      </form>
+    </Modal>
+  );
+}
+
+interface EditTicketModalProps extends ModalShellProps {
+  ticket: TicketDto;
+  onSubmit: (title: string, description: string) => Promise<void>;
+}
+
+/** Редактирование (сценарий 7): название и описание, приоритет меняет тимлид отдельно. */
+function EditTicketModal({ ticket, onClose, onSubmit }: EditTicketModalProps) {
+  const [title, setTitle] = useState(ticket.title);
+  const [description, setDescription] = useState(ticket.description);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!title.trim() || !description.trim()) {
+      setError('Заполните обязательные поля');
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onSubmit(title.trim(), description.trim());
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err, 'Не удалось сохранить тикет'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={`Редактирование тикета #${ticket.number}`}
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Отмена
+          </button>
+          <button type="submit" form="edit-ticket-form" className="btn btn-primary" disabled={submitting}>
+            Сохранить
+          </button>
+        </>
+      }
+    >
+      <form id="edit-ticket-form" className="modal-form" onSubmit={handleSubmit}>
+        <label className="field">
+          <span className="field-label">Название *</span>
+          <input
+            className={error && !title.trim() ? 'field-input field-input-invalid' : 'field-input'}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            autoFocus
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">Описание *</span>
+          <textarea
+            className={
+              error && !description.trim()
+                ? 'field-input field-textarea field-input-invalid'
+                : 'field-input field-textarea'
+            }
+            rows={5}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </label>
+        {error && <p className="form-error">{error}</p>}
+      </form>
+    </Modal>
+  );
+}
+
+interface DeleteTicketModalProps extends ModalShellProps {
+  ticket: TicketDto;
+  onSubmit: () => Promise<void>;
+}
+
+/** Подтверждение удаления тикета (право тимлида). */
+function DeleteTicketModal({ ticket, onClose, onSubmit }: DeleteTicketModalProps) {
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleDelete = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onSubmit();
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err, 'Не удалось удалить тикет'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Удалить тикет?"
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Отмена
+          </button>
+          <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={submitting}>
+            Удалить
+          </button>
+        </>
+      }
+    >
+      <p className="modal-text">
+        Вы уверены, что хотите удалить тикет #{ticket.number}? Задача будет безвозвратно стёрта из реестра.
+      </p>
+      {error && <p className="form-error">{error}</p>}
+    </Modal>
+  );
+}
+
+interface AssignModalProps extends ModalShellProps {
+  developers: MemberDto[];
+  currentAssignedId: string | null;
+  onSubmit: (memberId: string | null) => Promise<void>;
+}
+
+/** Назначение ответственного (сценарий 5): список разработчиков или «Оставить пустым». */
+function AssignModal({ developers, currentAssignedId, onClose, onSubmit }: AssignModalProps) {
+  const [selected, setSelected] = useState(currentAssignedId ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onSubmit(selected || null);
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err, 'Не удалось назначить ответственного'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Назначить ответственного"
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Отмена
+          </button>
+          <button type="submit" form="assign-form" className="btn btn-primary" disabled={submitting}>
+            Сохранить
+          </button>
+        </>
+      }
+    >
+      <form id="assign-form" className="modal-form" onSubmit={handleSubmit}>
+        <div className="checkbox-list">
+          <label className="checkbox-field">
+            <input type="radio" name="assigned" checked={selected === ''} onChange={() => setSelected('')} />
+            <span>Оставить пустым</span>
+          </label>
+          {developers.map((member) => (
+            <label key={member.id} className="checkbox-field">
+              <input
+                type="radio"
+                name="assigned"
+                checked={selected === member.id}
+                onChange={() => setSelected(member.id)}
+              />
+              <span>{member.user.nickname}</span>
+            </label>
+          ))}
+        </div>
+        {developers.length === 0 && <p className="muted">В проекте нет разработчиков.</p>}
+        {error && <p className="form-error">{error}</p>}
+      </form>
+    </Modal>
+  );
+}
+
+interface PriorityModalProps extends ModalShellProps {
+  priority: TicketPriority;
+  onSubmit: (priority: TicketPriority) => Promise<void>;
+}
+
+/** Смена приоритета тимлидом (матрица прав). */
+function PriorityModal({ priority, onClose, onSubmit }: PriorityModalProps) {
+  const [selected, setSelected] = useState<TicketPriority>(priority);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onSubmit(selected);
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err, 'Не удалось изменить приоритет'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Изменить приоритет"
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Отмена
+          </button>
+          <button type="submit" form="priority-form" className="btn btn-primary" disabled={submitting}>
+            Сохранить
+          </button>
+        </>
+      }
+    >
+      <form id="priority-form" className="modal-form" onSubmit={handleSubmit}>
+        <label className="field">
+          <span className="field-label">Приоритет</span>
+          <select
+            className="field-input"
+            value={selected}
+            onChange={(event) => setSelected(event.target.value as TicketPriority)}
+          >
+            {PRIORITY_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {PRIORITY_LABELS[option]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {error && <p className="form-error">{error}</p>}
+      </form>
+    </Modal>
+  );
+}
+
+interface DeadlineModalProps extends ModalShellProps {
+  deadline: string | null;
+  onSubmit: (deadline: string | null) => Promise<void>;
+}
+
+/** Назначение или снятие срока тимлидом (матрица прав). */
+function DeadlineModal({ deadline, onClose, onSubmit }: DeadlineModalProps) {
+  const [value, setValue] = useState(toDateInputValue(deadline));
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onSubmit(fromDateInputValue(value));
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err, 'Не удалось назначить срок'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Назначить срок"
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Отмена
+          </button>
+          <button type="submit" form="deadline-form" className="btn btn-primary" disabled={submitting}>
+            Сохранить
+          </button>
+        </>
+      }
+    >
+      <form id="deadline-form" className="modal-form" onSubmit={handleSubmit}>
+        <label className="field">
+          <span className="field-label">Срок</span>
+          <input
+            type="date"
+            className="field-input"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            autoFocus
+          />
+        </label>
+        <p className="muted">Оставьте поле пустым, чтобы снять срок.</p>
+        {error && <p className="form-error">{error}</p>}
+      </form>
+    </Modal>
+  );
 }

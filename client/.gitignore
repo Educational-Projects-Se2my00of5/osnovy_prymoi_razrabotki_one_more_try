@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Скачанные макеты Figma для локальной сверки (в репозиторий не входят)
+.figma-ref/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

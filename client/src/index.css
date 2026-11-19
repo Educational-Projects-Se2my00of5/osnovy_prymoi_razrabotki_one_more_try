@@ -258,3 +258,631 @@ body {
   margin: 0;
   color: var(--color-text-secondary);
 }
+
+/* --- Общие страницы (список проектов, заголовки) --- */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 40px 60px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 40px;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+/* --- Кнопки: варианты макетов --- */
+
+.btn-danger {
+  border: none;
+  background: var(--color-danger);
+  color: var(--color-surface);
+}
+
+.btn-danger-outline {
+  border: 1px solid var(--color-danger);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.btn-soft {
+  border: none;
+  background: #dbeafe;
+  color: var(--color-accent);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-small {
+  height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.btn:disabled,
+.btn-disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-disabled {
+  pointer-events: none;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+/* --- Карточки --- */
+
+.card {
+  padding: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.card-divider {
+  height: 1px;
+  margin: 20px 0;
+  background: var(--color-border);
+}
+
+/* --- Бейджи (статусы, приоритеты, роли, счётчики) --- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- Пустые состояния --- */
+
+.empty-state {
+  padding: 48px 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* --- Список проектов --- */
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 20px 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-decoration: none;
+}
+
+.project-card:hover {
+  border-color: var(--color-border-strong);
+}
+
+.project-card-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.project-card-description {
+  margin: 0;
+  color: var(--color-text-secondary);
+  white-space: pre-line;
+}
+
+.project-card-divider {
+  height: 1px;
+  margin-top: auto;
+  background: var(--color-border);
+}
+
+.project-description {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 24px;
+  white-space: pre-line;
+}
+
+/* --- Фильтры реестра тикетов --- */
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-search {
+  flex: 1 1 320px;
+  width: auto;
+  min-width: 220px;
+}
+
+.filter-select {
+  width: auto;
+  min-width: 170px;
+}
+
+.filters-apply {
+  margin-left: auto;
+}
+
+.ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ticket-row {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ticket-row:hover {
+  border-color: var(--color-border-strong);
+}
+
+.ticket-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+}
+
+.ticket-number {
+  font-weight: 700;
+}
+
+.ticket-row-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.ticket-meta-label {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+/* --- Таблица участников --- */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: 12px 16px 12px 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.table td {
+  padding: 16px 16px 16px 0;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.member-name {
+  font-weight: 600;
+}
+
+.member-email {
+  margin-top: 2px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.member-workload {
+  color: var(--color-text-secondary);
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- Карточка тикета --- */
+
+.ticket-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 40px 120px;
+}
+
+.ticket-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 24px;
+  align-items: start;
+}
+
+.ticket-main {
+  padding: 24px;
+}
+
+.ticket-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.detail-text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 12px;
+  line-height: 18px;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.chip-size {
+  color: var(--color-text-secondary);
+}
+
+.chip-file {
+  background: #f1f5f9;
+  color: var(--color-text);
+}
+
+.attachment-upload {
+  margin-top: 4px;
+}
+
+.record-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.record-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.record-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.record-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.record-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.record-label {
+  color: var(--color-text-secondary);
+}
+
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sidebar-label {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.sidebar-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sidebar-value {
+  color: var(--color-text);
+}
+
+.sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* --- Модальные окна --- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 80px 20px 40px;
+  background: rgb(15 23 42 / 35%);
+  overflow-y: auto;
+}
+
+.modal {
+  width: 100%;
+  padding: 24px;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: 0 20px 40px rgb(15 23 42 / 18%);
+}
+
+.modal-sm {
+  max-width: 400px;
+}
+
+.modal-md {
+  max-width: 445px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.modal-close {
+  padding: 0 2px;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.modal-text {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 22px;
+}
+
+.field-textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.field-input-invalid {
+  border-color: var(--color-danger);
+}
+
+.checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.checkbox-field input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.link-row {
+  display: flex;
+  gap: 8px;
+}
+
+.link-row .field-input {
+  flex: 1;
+}
+
+.link-add {
+  align-self: flex-start;
+}
+
+@media (max-width: 900px) {
+  .page,
+  .project-page,
+  .ticket-page {
+    padding: 24px 20px;
+  }
+
+  .app-header {
+    padding: 0 20px;
+  }
+
+  .ticket-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filters-row {
+    align-items: stretch;
+  }
+
+  .filter-search,
+  .filter-select {
+    width: 100%;
+  }
+
+  .filters-apply {
+    margin-left: 0;
+  }
+
+  .table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+

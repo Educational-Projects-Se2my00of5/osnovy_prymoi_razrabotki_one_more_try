@@ -8,8 +8,10 @@ import com.bugtracker.api.mapper.MemberMapper;
 import com.bugtracker.domain.Project;
 import com.bugtracker.domain.ProjectMember;
 import com.bugtracker.domain.ProjectRole;
+import com.bugtracker.domain.TicketStatus;
 import com.bugtracker.domain.User;
 import com.bugtracker.repository.ProjectMemberRepository;
+import com.bugtracker.repository.TicketRepository;
 import com.bugtracker.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,29 +19,35 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Управление участниками и ролями (сценарий 4):
  * добавление по логину, изменение ролей, удаление; последний тимлид защищён.
+ * В DTO отдаётся число назначенных тикетов «В работе» (макет участников промта 07).
  */
 @Service
 public class ProjectMemberService {
 
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
+    private final TicketRepository ticketRepository;
     private final ProjectService projectService;
     private final MemberMapper memberMapper;
     private final CurrentUserResolver currentUserResolver;
 
     public ProjectMemberService(ProjectMemberRepository projectMemberRepository,
                                 UserRepository userRepository,
+                                TicketRepository ticketRepository,
                                 ProjectService projectService,
                                 MemberMapper memberMapper,
                                 CurrentUserResolver currentUserResolver) {
         this.projectMemberRepository = projectMemberRepository;
         this.userRepository = userRepository;
+        this.ticketRepository = ticketRepository;
         this.projectService = projectService;
         this.memberMapper = memberMapper;
         this.currentUserResolver = currentUserResolver;
@@ -50,9 +58,15 @@ public class ProjectMemberService {
         Project project = projectService.getProject(projectId);
         // Просмотр участников — только участники проекта
         currentUserResolver.requireMember(project);
+        // Счётчики «В работе» по всем участникам — одним групповым запросом.
+        Map<UUID, Long> inProgressCounts = ticketRepository
+                .countByMemberAndStatus(projectId, TicketStatus.IN_PROGRESS).stream()
+                .collect(Collectors.toMap(TicketRepository.MemberTicketCount::getMemberId,
+                        TicketRepository.MemberTicketCount::getTotal));
         return projectMemberRepository.findByProject_Id(projectId).stream()
                 .sorted(Comparator.comparing(m -> m.getUser().getNickname(), String.CASE_INSENSITIVE_ORDER))
-                .map(memberMapper::toDto)
+                .map(member -> memberMapper.toDto(member,
+                        inProgressCounts.getOrDefault(member.getId(), 0L)))
                 .toList();
     }
 
@@ -73,7 +87,7 @@ public class ProjectMemberService {
                 .user(user)
                 .roles(Set.copyOf(dto.roles()))
                 .build();
-        return memberMapper.toDto(projectMemberRepository.save(member));
+        return memberMapper.toDto(projectMemberRepository.save(member), 0);
     }
 
     @Transactional
@@ -89,7 +103,9 @@ public class ProjectMemberService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "В проекте должен остаться хотя бы один тимлид");
         }
         member.setRoles(Set.copyOf(dto.roles()));
-        return memberMapper.toDto(projectMemberRepository.save(member));
+        long inProgressCount = ticketRepository
+                .countByAssigned_IdAndStatus(member.getId(), TicketStatus.IN_PROGRESS);
+        return memberMapper.toDto(projectMemberRepository.save(member), inProgressCount);
     }
 
     @Transactional

@@ -58,13 +58,13 @@ public class TicketService {
     }
 
     @Transactional(readOnly = true)
-    public List<TicketDto> list(UUID projectId, String query, TicketPriority priority,
+    public List<TicketDto> list(UUID projectId, String query, TicketStatus status, TicketPriority priority,
                                 UUID assignedMemberId, String sort, String order) {
         Project project = projectService.getProject(projectId);
         // Просмотр тикетов — только участники проекта
         currentUserResolver.requireMember(project);
         List<Ticket> tickets = ticketRepository
-                .findAll(TicketSpecifications.forProject(project.getId(), query, priority, assignedMemberId));
+                .findAll(TicketSpecifications.forProject(project.getId(), query, status, priority, assignedMemberId));
         tickets = sortTickets(tickets, sort, order);
         return toDtosWithRelations(tickets);
     }
@@ -116,6 +116,7 @@ public class TicketService {
         }
         Ticket ticket = Ticket.builder()
                 .project(project)
+                .number(ticketRepository.nextTicketNumber())
                 .title(dto.title())
                 .description(dto.description())
                 .priority(dto.priority())
