@@ -7,6 +7,7 @@ import {
   assignSelf,
   closeTicket,
   deleteTicket,
+  downloadAttachment,
   getTicket,
   reopenTicket,
   setDeadline,
@@ -16,7 +17,7 @@ import {
   updateTicket,
   uploadAttachments,
 } from '../api/tickets';
-import type { MemberDto, TicketDto, TicketPriority } from '../api/types';
+import type { AttachmentDto, MemberDto, TicketDto, TicketPriority } from '../api/types';
 import { PriorityBadge, StatusBadge } from '../components/Badges';
 import { Modal } from '../components/Modal';
 import { hasRole, useProject } from '../project/project-context';
@@ -49,6 +50,7 @@ export function TicketPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [modal, setModal] = useState<TicketModal>(null);
   const [uploading, setUploading] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const loadTicket = useCallback(async () => {
     setError(null);
@@ -106,6 +108,26 @@ export function TicketPage() {
       setActionError(errorMessage(err, 'Не удалось загрузить файлы'));
     } finally {
       setUploading(false);
+    }
+  };
+
+  /** Вложения закрыты JWT: скачиваем через fetch, а не прямой ссылкой. */
+  const handleDownload = async (attachment: AttachmentDto) => {
+    setActionError(null);
+    setDownloadingId(attachment.id);
+    try {
+      const blob = await downloadAttachment(attachment.fileUrl);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = attachment.fileName;
+      link.click();
+      // Даём браузеру время начать скачивание, затем освобождаем blob
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    } catch (err) {
+      setActionError(errorMessage(err, 'Не удалось скачать файл'));
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -181,9 +203,15 @@ export function TicketPage() {
                     href={attachment.fileUrl}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      void handleDownload(attachment);
+                    }}
                   >
                     {attachment.fileName}{' '}
-                    <span className="chip-size">({formatFileSize(attachment.fileSize)})</span>
+                    <span className="chip-size">
+                      ({downloadingId === attachment.id ? 'скачиваем…' : formatFileSize(attachment.fileSize)})
+                    </span>
                   </a>
                 ))}
               </div>

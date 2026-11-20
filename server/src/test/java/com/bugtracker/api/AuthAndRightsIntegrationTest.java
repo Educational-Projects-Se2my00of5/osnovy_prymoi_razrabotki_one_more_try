@@ -10,18 +10,16 @@ import com.bugtracker.api.dto.UpdateProjectDto;
 import com.bugtracker.api.dto.UpdateTicketDto;
 import com.bugtracker.domain.ProjectRole;
 import com.bugtracker.domain.TicketPriority;
+import com.bugtracker.support.AbstractIntegrationTest;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 import java.util.UUID;
@@ -38,10 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * из docs/diagrams/02_варианты-использования.md. Данные создаются внутри
  * тестовой транзакции и откатываются после каждого метода.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
-class AuthAndRightsIntegrationTest {
+class AuthAndRightsIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;

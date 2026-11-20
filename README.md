@@ -38,8 +38,25 @@ cd client && npm install && npm run dev           # frontend: http://localhost:5
 ### Полный стек (проверка и деплой на VPS)
 
 ```bash
-cp .env.example .env      # задай POSTGRES_PASSWORD
+cp .env.example .env      # задай POSTGRES_PASSWORD и APP_JWT_SECRET
 docker compose up --build
 # клиент: http://localhost (nginx проксирует /api на сервер)
 # API:    http://localhost:8080/api
 ```
+
+## Проверка
+
+```bash
+# API-тесты: Testcontainers сам поднимает PostgreSQL 16 в Docker,
+# локальная БД и запущенный backend не нужны
+cd server && ./gradlew test
+
+# Полный стек одной командой (клиент + API + БД)
+docker compose up --build -d
+```
+
+Тестовый контур — минимальный по правилам проекта: smoke-проверки API
+(регистрация/вход, CRUD проекта, участников и тикета, матрица прав 401/403)
+и сквозной сценарий жизненного цикла бага — от создания тикета с файлом до
+закрытия после проверки. Для тестов нужен запущенный Docker: Testcontainers
+поднимает отдельный PostgreSQL 16 (диалект PostgreSQL, не H2).

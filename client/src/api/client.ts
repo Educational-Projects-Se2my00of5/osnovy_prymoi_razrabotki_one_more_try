@@ -92,3 +92,26 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
   return (await response.json()) as T;
 }
+
+/**
+ * Запрос бинарного файла (вложения) с Bearer-токеном. Обычная ссылка
+ * <a href> не передаёт Authorization, а /api/files/** закрыт JWT.
+ */
+export async function requestBlob(path: string): Promise<Blob> {
+  const headers = new Headers();
+  const token = getToken();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(buildUrl(path, undefined), { headers });
+
+  if (response.status === 401) {
+    clearToken();
+    window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, await parseProblem(response));
+  }
+  return response.blob();
+}

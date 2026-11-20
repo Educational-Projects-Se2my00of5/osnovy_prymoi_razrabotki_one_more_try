@@ -1,4 +1,4 @@
-import { request } from './client';
+import { request, requestBlob } from './client';
 import type { AttachmentDto, FixRecordDto, TicketDto, TicketPriority, TicketStatus, Uuid } from './types';
 
 /** Фильтры и сортировка списка тикетов (сценарий 3). */
@@ -91,6 +91,11 @@ export function setPriority(ticketId: Uuid, priority: TicketPriority): Promise<T
 /** История записей исправлений (блок «Фиксация исправлений», СП-2). */
 export function listFixRecords(ticketId: Uuid): Promise<FixRecordDto[]> {
   return request<FixRecordDto[]>(`/tickets/${ticketId}/fix-records`);
+}
+
+/** Скачивание вложения по fileUrl (/api/files/** требует JWT). */
+export function downloadAttachment(fileUrl: string): Promise<Blob> {
+  return requestBlob(fileUrl.startsWith('/api/') ? fileUrl.slice(4) : fileUrl);
 }
 
 /** Вложения тикета (extend «Прикрепить файлы», СП-1). */
