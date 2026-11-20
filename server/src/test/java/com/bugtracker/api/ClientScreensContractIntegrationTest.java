@@ -10,15 +10,13 @@ import com.bugtracker.api.dto.SubmitReviewDto;
 import com.bugtracker.domain.ProjectRole;
 import com.bugtracker.domain.TicketPriority;
 import com.bugtracker.domain.TicketStatus;
+import com.bugtracker.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -38,10 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * счётчики проектов и участников, фильтр по статусу, «назначить на себя».
  * Каждый тест откатывается вместе с транзакцией.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
-class ClientScreensContractIntegrationTest {
+class ClientScreensContractIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;

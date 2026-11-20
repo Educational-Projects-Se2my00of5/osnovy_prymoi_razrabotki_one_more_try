@@ -15,15 +15,13 @@ import com.bugtracker.domain.FixVerdict;
 import com.bugtracker.domain.ProjectRole;
 import com.bugtracker.domain.TicketPriority;
 import com.bugtracker.domain.TicketStatus;
+import com.bugtracker.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -43,10 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Источники: docs/diagrams/03_состояния-тикета.md, 04_последовательности.md (СП-2),
  * 05_процессы.md (сценарии 5, 8, 9, 10), 02_варианты-использования.md (матрица).
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
-class TicketLifecycleIntegrationTest {
+class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
