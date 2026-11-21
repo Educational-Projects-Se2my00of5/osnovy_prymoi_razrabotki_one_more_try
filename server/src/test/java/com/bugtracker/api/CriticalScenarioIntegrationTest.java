@@ -85,7 +85,7 @@ class CriticalScenarioIntegrationTest extends AbstractIntegrationTest {
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new AddMemberDto(outsiderNickname, Set.of(ProjectRole.TESTER)))))
+                                new AddMemberDto(outsiderNickname + "@test.local", Set.of(ProjectRole.TESTER)))))
                 .andExpect(status().isForbidden());
 
         // 4. Тестировщик создаёт тикет
@@ -170,9 +170,17 @@ class CriticalScenarioIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new SubmitReviewDto(" ", List.of()))))
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto(" ", List.of("https://gitlab.example/mr/1")))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Укажите релиз и ссылки на MR"));
+                .andExpect(jsonPath("$.detail").value("Укажите релиз"));
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto("v1.0.0", List.of()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Укажите ссылки на коммиты/MR"));
 
         MvcResult firstSubmit = mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))
@@ -309,7 +317,7 @@ class CriticalScenarioIntegrationTest extends AbstractIntegrationTest {
         MvcResult result = mockMvc.perform(post("/projects/" + projectId + "/members")
                         .header("Authorization", bearer(leadToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname, Set.of(role)))))
+                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname + "@test.local", Set.of(role)))))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();

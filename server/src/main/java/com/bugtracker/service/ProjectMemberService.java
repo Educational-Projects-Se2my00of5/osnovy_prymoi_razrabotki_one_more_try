@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 
 /**
  * Управление участниками и ролями (сценарий 4):
- * добавление по логину, изменение ролей, удаление; последний тимлид защищён.
+ * добавление по email, изменение ролей, удаление; последний тимлид защищён.
  * В DTO отдаётся число назначенных тикетов «В работе» (макет участников промта 07).
  */
 @Service
@@ -77,8 +77,9 @@ public class ProjectMemberService {
         if (dto.roles() == null || dto.roles().isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Роли не выбраны");
         }
-        User user = userRepository.findByNickname(dto.nickname())
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Пользователь не найден"));
+        User user = userRepository.findByEmail(dto.email())
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND,
+                        "Пользователь с таким email не найден"));
         if (projectMemberRepository.existsByProject_IdAndUser_Id(project.getId(), user.getId())) {
             throw new BusinessException(HttpStatus.CONFLICT, "Пользователь уже является участником проекта");
         }

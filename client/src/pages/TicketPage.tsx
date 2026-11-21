@@ -161,16 +161,15 @@ export function TicketPage() {
   const canReopen = isTester && isAuthor && ticket.status === 'RESOLVED';
   const canTake =
     isDeveloper &&
-    (((ticket.status === 'CREATED' || ticket.status === 'REOPENED') &&
-      (ticket.assigned === null || isAssigned)) ||
-      (ticket.status === 'RESOLVED' && isAssigned));
+    (ticket.status === 'CREATED' || ticket.status === 'REOPENED') &&
+    (ticket.assigned === null || isAssigned);
   const canClose = isActive && ((isTester && isAuthor && ticket.status === 'RESOLVED') || isTeamLead);
   const canEdit = isTester && isAuthor && isActive;
   const canDelete = isTeamLead;
   const canAssign = isTeamLead && isActive;
   const canAssignSelf = isDeveloper && isActive && ticket.assigned === null;
   const canChangePriority = isTeamLead && isActive;
-  const canChangeDeadline = isTeamLead && isActive;
+  const canChangeDeadline = (isTeamLead || (isTester && isAuthor)) && isActive;
   const canUpload = isTester && isAuthor;
   const developers = members.filter((member) => hasRole(member, 'DEVELOPER'));
 
@@ -234,11 +233,14 @@ export function TicketPage() {
               <p className="muted">Записей пока нет.</p>
             ) : (
               <div className="record-list">
-                {ticket.fixRecords.map((record) => (
+                {ticket.fixRecords.map((record, index) => (
                   <article key={record.id} className="record-card">
                     <div className="record-header">
-                      <h3 className="record-title">{record.author.nickname}</h3>
+                      <h3 className="record-title">Исправление {index + 1}</h3>
                       <span className="badge">{VERDICT_LABELS[record.verdict]}</span>
+                    </div>
+                    <div className="record-row">
+                      <span className="record-label">Разработчик:</span> {record.author.nickname}
                     </div>
                     <div className="record-row">
                       <span className="record-label">Релиз:</span> {record.release}
@@ -293,7 +295,7 @@ export function TicketPage() {
                 </button>
               )}
             </div>
-            <span className="sidebar-value">{ticket.assigned?.nickname ?? 'Не назначен'}</span>
+            <span className="sidebar-value">{ticket.assigned?.nickname ?? '—'}</span>
             {canAssignSelf && (
               <button type="button" className="link-button" onClick={handleAssignSelf}>
                 назначить на себя
@@ -469,8 +471,16 @@ function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const filledLinks = links.map((link) => link.trim()).filter(Boolean);
-    if (!release.trim() || filledLinks.length === 0) {
-      setError('Заполните обязательные поля');
+    if (!release.trim()) {
+      setError('Укажите релиз');
+      return;
+    }
+    if (filledLinks.length === 0) {
+      setError('Укажите ссылки на коммиты/MR');
+      return;
+    }
+    if (filledLinks.some((link) => !/^https?:\/\/\S+$/.test(link))) {
+      setError('Ссылка должна начинаться с http:// или https://');
       return;
     }
     setSubmitting(true);
@@ -860,7 +870,7 @@ interface DeadlineModalProps extends ModalShellProps {
   onSubmit: (deadline: string | null) => Promise<void>;
 }
 
-/** Назначение или снятие срока тимлидом (матрица прав). */
+/** Назначение или снятие срока тимлидом или автором-тестировщиком (матрица прав). */
 function DeadlineModal({ deadline, onClose, onSubmit }: DeadlineModalProps) {
   const [value, setValue] = useState(toDateInputValue(deadline));
   const [error, setError] = useState<string | null>(null);

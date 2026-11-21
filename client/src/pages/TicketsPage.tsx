@@ -139,9 +139,6 @@ export function TicketsPage() {
                 </option>
               ))}
             </select>
-            <button type="button" className="btn btn-secondary" onClick={handleReset}>
-              Сбросить
-            </button>
           </div>
           <div className="filters-row">
             <select
@@ -160,9 +157,14 @@ export function TicketsPage() {
               <option value="priority">Сортировка: Приоритет</option>
               <option value="createdAt">Сортировка: Дата</option>
             </select>
-            <button type="button" className="btn btn-primary filters-apply" onClick={() => setApplied(draft)}>
-              Применить
-            </button>
+            <div className="filters-actions">
+              <button type="button" className="btn btn-secondary" onClick={handleReset}>
+                Сбросить
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => setApplied(draft)}>
+                Применить
+              </button>
+            </div>
           </div>
         </div>
 
@@ -190,7 +192,7 @@ export function TicketsPage() {
                   </span>
                   <span>
                     <span className="ticket-meta-label">Ответственный -</span>{' '}
-                    {ticket.assigned?.nickname ?? 'Не назначен'}
+                    {ticket.assigned?.nickname ?? '—'}
                   </span>
                   <span>
                     <span className="ticket-meta-label">Срок -</span>{' '}

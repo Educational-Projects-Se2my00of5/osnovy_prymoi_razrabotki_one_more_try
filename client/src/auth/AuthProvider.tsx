@@ -76,11 +76,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    // JWT stateless: выход — только локальный сброс
+    // JWT stateless: выход — локальный сброс; на главную после входа вернёт гвард
     clearToken();
     storeUser(null);
     setUser(null);
-  }, []);
+    navigate('/login', { replace: true });
+  }, [navigate]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ user, login, register, logout }),

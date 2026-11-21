@@ -213,7 +213,7 @@ class TeamLeadCloseIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(post("/projects/" + projectId + "/members")
                         .header("Authorization", bearer(leadToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname, Set.of(role)))))
+                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname + "@test.local", Set.of(role)))))
                 .andExpect(status().isCreated());
     }
 

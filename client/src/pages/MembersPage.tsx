@@ -136,9 +136,9 @@ interface AddMemberModalProps {
   onAdded: () => Promise<void>;
 }
 
-/** Модалка «Добавление участника» (сценарий 4): логин и хотя бы одна роль. */
+/** Модалка «Добавление участника» (сценарий 4): email и хотя бы одна роль. */
 function AddMemberModal({ projectId, onClose, onAdded }: AddMemberModalProps) {
-  const [nickname, setNickname] = useState('');
+  const [email, setEmail] = useState('');
   const [roles, setRoles] = useState<ProjectRole[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -149,8 +149,8 @@ function AddMemberModal({ projectId, onClose, onAdded }: AddMemberModalProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!nickname.trim()) {
-      setError('Заполните обязательные поля');
+    if (!email.trim()) {
+      setError('Укажите email');
       return;
     }
     if (roles.length === 0) {
@@ -160,7 +160,7 @@ function AddMemberModal({ projectId, onClose, onAdded }: AddMemberModalProps) {
     setSubmitting(true);
     setError(null);
     try {
-      await addMember(projectId, { nickname: nickname.trim(), roles });
+      await addMember(projectId, { email: email.trim(), roles });
       await onAdded();
       onClose();
     } catch (err) {
@@ -187,13 +187,15 @@ function AddMemberModal({ projectId, onClose, onAdded }: AddMemberModalProps) {
     >
       <form id="add-member-form" className="modal-form" onSubmit={handleSubmit}>
         <label className="field">
-          <span className="field-label">Логин *</span>
+          <span className="field-label">Email *</span>
           <input
-            className={error && !nickname.trim() ? 'field-input field-input-invalid' : 'field-input'}
-            value={nickname}
-            onChange={(event) => setNickname(event.target.value)}
-            placeholder="Введите логин"
+            type="email"
+            className={error && !email.trim() ? 'field-input field-input-invalid' : 'field-input'}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="Введите email"
             autoFocus
+            required
           />
         </label>
         <div className="field">
@@ -258,7 +260,7 @@ function RolesModal({ projectId, member, onClose, onSaved }: RolesModalProps) {
       }
     >
       <form id="roles-form" className="modal-form" onSubmit={handleSubmit}>
-        <p className="modal-text">Логин: {member.user.nickname}</p>
+        <p className="modal-text">Email: {member.user.email}</p>
         <RoleCheckboxes selected={roles} onToggle={toggleRole} />
         {error && <p className="form-error">{error}</p>}
       </form>

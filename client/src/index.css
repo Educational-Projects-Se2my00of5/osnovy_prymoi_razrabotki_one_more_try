@@ -484,7 +484,9 @@ body {
   min-width: 170px;
 }
 
-.filters-apply {
+.filters-actions {
+  display: flex;
+  gap: 12px;
   margin-left: auto;
 }
 
@@ -671,8 +673,9 @@ body {
 .record-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 16px 20px;
+  background: var(--color-bg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
 }
@@ -682,11 +685,13 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .record-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -849,20 +854,6 @@ body {
 }
 
 @media (max-width: 900px) {
-  .page,
-  .project-page,
-  .ticket-page {
-    padding: 24px 20px;
-  }
-
-  .app-header {
-    padding: 0 20px;
-  }
-
-  .ticket-layout {
-    grid-template-columns: 1fr;
-  }
-
   .project-grid {
     grid-template-columns: 1fr;
   }
@@ -874,15 +865,6 @@ body {
   .filter-search,
   .filter-select {
     width: 100%;
-  }
-
-  .filters-apply {
-    margin-left: 0;
-  }
-
-  .table {
-    display: block;
-    overflow-x: auto;
   }
 }
 

@@ -56,9 +56,10 @@ public class TicketLifecycleService {
     }
 
     /**
-     * Взять тикет в работу (сценарий 9): разработчик, статусы «Создан»/«Исправлен»/
-     * «Возвращён». Для «Создан»/«Возвращён» — исполнитель пуст или текущий
-     * (при пустом назначается текущий); для «Исправлен» — только текущий исполнитель.
+     * Взять тикет в работу (сценарий 9): разработчик, статусы «Создан»/«Возвращён»;
+     * исполнитель пуст или текущий (при пустом назначается текущий).
+     * Из «Исправлен» забрать тикет обратно нельзя — сначала тестировщик возвращает
+     * его в «Возвращён».
      */
     @Transactional
     public TicketDto takeToWork(UUID ticketId) {
@@ -78,13 +79,8 @@ public class TicketLifecycleService {
                     ticket.setAssigned(developer);
                 }
             }
-            // «Исправлен → В работе»: забрать обратно может только текущий исполнитель
-            case RESOLVED -> {
-                if (!ticket.getAssigned().getId().equals(developerId)) {
-                    throw new BusinessException(HttpStatus.CONFLICT,
-                            "Забрать тикет обратно в работу может только назначенный исполнитель");
-                }
-            }
+            case RESOLVED -> throw new BusinessException(HttpStatus.CONFLICT,
+                    "Тикет передан на проверку: дождитесь возврата тестировщиком");
             case IN_PROGRESS -> throw new BusinessException(HttpStatus.CONFLICT, "Тикет уже в работе");
             case CLOSED -> throw closedTicketError();
         }
@@ -225,11 +221,21 @@ public class TicketLifecycleService {
         return toDto(ticketRepository.save(ticket));
     }
 
-    /** Назначить дедлайн (матрица: тимлид); null — снять дедлайн. Статус не меняется. */
+    /**
+     * Назначить дедлайн: тимлид или автор тикета (тестировщик); null — снять дедлайн.
+     * Статус не меняется. Право тестировщика добавлено решением команды при
+     * исправлении багов (матрица прав обновлена).
+     */
     @Transactional
     public TicketDto setDeadline(UUID ticketId, DeadlineDto dto) {
         Ticket ticket = ticketService.getTicketById(ticketId);
-        requireTeamLead(ticket, "Назначать дедлайн может только тимлид");
+        ProjectMember current = currentUserResolver.requireMember(ticket.getProject());
+        boolean authorTester = current.hasRole(ProjectRole.TESTER)
+                && ticket.getAuthor().getId().equals(current.getId());
+        if (!current.hasRole(ProjectRole.TEAM_LEAD) && !authorTester) {
+            throw new BusinessException(HttpStatus.FORBIDDEN,
+                    "Назначать срок может тимлид или автор тикета (тестировщик)");
+        }
         requireActive(ticket);
         ticket.setDeadline(dto.deadline());
         return toDto(ticketRepository.save(ticket));
