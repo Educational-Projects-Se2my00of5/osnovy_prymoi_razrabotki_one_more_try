@@ -34,6 +34,14 @@ import { errorMessage } from '../utils/errors';
 
 type TicketModal = 'submit' | 'reopen' | 'close' | 'edit' | 'delete' | 'assign' | 'priority' | 'deadline' | null;
 
+/** Предельный размер одного вложения — 5 МБ (совпадает с лимитом сервера). */
+const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
+
+/** Растровые изображения открываем в новой вкладке, остальные файлы скачиваем. */
+function isImageAttachment(fileName: string): boolean {
+  return /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(fileName);
+}
+
 /**
  * Карточка тикета (макет «Карточка тикета»): описание, вложения, история
  * исправлений; справа — статус, ответственный, срок, автор и кнопки
@@ -48,6 +56,7 @@ export function TicketPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [modal, setModal] = useState<TicketModal>(null);
   const [uploading, setUploading] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -99,25 +108,43 @@ export function TicketPage() {
     if (files.length === 0) {
       return;
     }
+    setAttachmentError(null);
+    const oversized = files.find((file) => file.size > MAX_ATTACHMENT_SIZE);
+    if (oversized) {
+      setAttachmentError(`Файл «${oversized.name}» больше 5 МБ`);
+      return;
+    }
     setUploading(true);
-    setActionError(null);
     try {
       await uploadAttachments(ticketId, files);
       await loadTicket();
     } catch (err) {
-      setActionError(errorMessage(err, 'Не удалось загрузить файлы'));
+      setAttachmentError(errorMessage(err, 'Не удалось загрузить файлы'));
     } finally {
       setUploading(false);
     }
   };
 
-  /** Вложения закрыты JWT: скачиваем через fetch, а не прямой ссылкой. */
+  /** Вложения закрыты JWT: скачиваем через fetch; изображения открываем в новой вкладке. */
   const handleDownload = async (attachment: AttachmentDto) => {
-    setActionError(null);
+    const isImage = isImageAttachment(attachment.fileName);
+    // Вкладку открываем сразу по клику, иначе браузер заблокирует всплывающее окно
+    const imageTab = isImage ? window.open('', '_blank') : null;
+    setAttachmentError(null);
     setDownloadingId(attachment.id);
     try {
       const blob = await downloadAttachment(attachment.fileUrl);
       const objectUrl = URL.createObjectURL(blob);
+      if (isImage) {
+        if (imageTab) {
+          imageTab.opener = null;
+          imageTab.location.href = objectUrl;
+        } else {
+          window.open(objectUrl, '_blank', 'noopener,noreferrer');
+        }
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 300_000);
+        return;
+      }
       const link = document.createElement('a');
       link.href = objectUrl;
       link.download = attachment.fileName;
@@ -125,7 +152,8 @@ export function TicketPage() {
       // Даём браузеру время начать скачивание, затем освобождаем blob
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     } catch (err) {
-      setActionError(errorMessage(err, 'Не удалось скачать файл'));
+      imageTab?.close();
+      setAttachmentError(errorMessage(err, 'Не удалось скачать файл'));
     } finally {
       setDownloadingId(null);
     }
@@ -221,8 +249,10 @@ export function TicketPage() {
                   {uploading ? 'Загружаем…' : 'Прикрепить файлы'}
                   <input type="file" multiple hidden onChange={handleUpload} disabled={uploading} />
                 </label>
+                <span className="attachment-hint">до 5 МБ на файл</span>
               </div>
             )}
+            {attachmentError && <p className="form-error">{attachmentError}</p>}
           </section>
 
           <div className="card-divider" />
@@ -236,11 +266,11 @@ export function TicketPage() {
                 {ticket.fixRecords.map((record, index) => (
                   <article key={record.id} className="record-card">
                     <div className="record-header">
-                      <h3 className="record-title">Исправление {index + 1}</h3>
-                      <span className="badge">{VERDICT_LABELS[record.verdict]}</span>
+                      <h3 className="record-title">Исправление № {index + 1}</h3>
+                      <span className="record-status">{VERDICT_LABELS[record.verdict]}</span>
                     </div>
                     <div className="record-row">
-                      <span className="record-label">Разработчик:</span> {record.author.nickname}
+                      <span className="record-label">Разработчик -</span> {record.author.nickname}
                     </div>
                     <div className="record-row">
                       <span className="record-label">Релиз:</span> {record.release}
@@ -256,10 +286,11 @@ export function TicketPage() {
                       </div>
                     </div>
                     <div className="record-row">
-                      <span className="record-label">Тестировщик:</span> {record.tester?.nickname ?? '—'}
+                      <span className="record-label">Тестировщик -</span> {record.tester?.nickname ?? '—'}
                     </div>
-                    <div className="record-row">
-                      <span className="record-label">Комментарий:</span> {record.testerComment ?? '—'}
+                    <div className="record-row record-row-comment">
+                      <span className="record-label">Комментарий:</span>
+                      <span className="record-comment">{record.testerComment ?? '—'}</span>
                     </div>
                   </article>
                 ))}

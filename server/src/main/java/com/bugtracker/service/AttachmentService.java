@@ -25,6 +25,9 @@ import java.util.UUID;
 @Service
 public class AttachmentService {
 
+    /** Предельный размер одного вложения — 5 МБ (совпадает с multipart-лимитом). */
+    private static final long MAX_FILE_SIZE = 5L * 1024 * 1024;
+
     private final AttachmentRepository attachmentRepository;
     private final FileStorage fileStorage;
     private final TicketService ticketService;
@@ -70,6 +73,11 @@ public class AttachmentService {
         for (MultipartFile file : files) {
             if (file == null || file.isEmpty()) {
                 continue;
+            }
+            if (file.getSize() > MAX_FILE_SIZE) {
+                String name = StringUtils.hasText(file.getOriginalFilename())
+                        ? file.getOriginalFilename() : "файл";
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "Файл «" + name + "» больше 5 МБ");
             }
             FileStorage.StoredFile stored = fileStorage.store(file);
             String originalName = file.getOriginalFilename();

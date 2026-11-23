@@ -76,10 +76,10 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Некорректное тело запроса");
     }
 
-    /** Превышен размер загружаемого файла. */
+    /** Превышен размер загружаемого файла (лимит — 5 МБ на файл). */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ProblemDetail handleMaxUpload(MaxUploadSizeExceededException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Файл слишком большой");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Файл больше 5 МБ");
     }
 
     /** Статический 404 от Spring (нет маппинга/ресурса). */

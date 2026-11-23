@@ -28,6 +28,7 @@ import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -142,6 +143,14 @@ class ApiSmokeIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/tickets/" + ticketId + "/attachments").header("Authorization", bearer(devToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
+
+        // Лимит на одно вложение — 5 МБ
+        mockMvc.perform(multipart("/tickets/" + ticketId + "/attachments")
+                        .file(new MockMultipartFile("files", "big.bin", "application/octet-stream",
+                                new byte[5 * 1024 * 1024 + 1]))
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("5 МБ")));
 
         // Реестр: фильтр по статусу и поиск по названию
         mockMvc.perform(get("/projects/" + projectId + "/tickets")

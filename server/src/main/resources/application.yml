@@ -13,7 +13,8 @@ spring:
     enabled: true
   servlet:
     multipart:
-      max-file-size: 25MB
+      # Лимит на одно вложение; суммарный размер запроса ограничен отдельно
+      max-file-size: 5MB
       max-request-size: 100MB
 
 app:
