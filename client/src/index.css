@@ -495,6 +495,7 @@ body {
 
 .filters-sort .filter-select {
   flex: 1 1 190px;
+  max-width: 420px;
   min-width: 160px;
 }
 
@@ -924,6 +925,10 @@ body {
   .filters-sort {
     flex-wrap: wrap;
     margin-left: 0;
+  }
+
+  .filters-sort .filter-select {
+    max-width: none;
   }
 
   .filters-actions {
