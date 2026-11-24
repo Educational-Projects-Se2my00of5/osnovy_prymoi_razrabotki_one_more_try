@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7e64571d-4e1e-4b88-a02c-ab214905f565",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\lifecycle-ticket-20261124-121211\\candidate.json",
+  "output": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\lifecycle-ticket-20261124-121211\\ticket-lifecycle.html",
+  "specification": {
+    "sha256": "3a83c7fbb304728b103b13f23f8a296fadd7e6e3b43da43757b4a13455aa3ba6",
+    "bytes": 4123
+  },
+  "artifact": {
+    "sha256": "94c66e2450f37f4c5aafb151d4e6a0a2494911ca8d1982df1e7120d602139acc",
+    "bytes": 944435
+  }
+}

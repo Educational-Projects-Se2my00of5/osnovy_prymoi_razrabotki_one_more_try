@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Архитектура системы трекинга багов",
+    "locale": "ru",
+    "output": ".archify/architecture-bugtracker-20261124-120528/bugtracker.html",
+    "quality_profile": "showcase"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "users", "type": "external", "label": "Участники проекта", "sublabel": "браузер · роли проекта", "icon": "person" },
+    { "id": "spa", "type": "frontend", "label": "Веб-клиент (SPA)", "sublabel": "React 19 + Vite 6 · TypeScript", "tag": "client/" },
+    { "id": "api", "type": "backend", "label": "REST API", "sublabel": "Spring Boot 4.1 · Java 21 · :8080", "tag": "server/ · Spring Security" },
+    { "id": "db", "type": "database", "label": "PostgreSQL 16", "sublabel": ":5432 · Docker Compose" }
+  ],
+  "connections": [
+    { "id": "users-to-spa", "from": "users", "to": "spa", "label": "HTTPS", "variant": "emphasis" },
+    { "id": "spa-to-api", "from": "spa", "to": "api", "label": "REST JSON · /api" },
+    { "id": "api-to-db", "from": "api", "to": "db", "label": "SQL · Flyway" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Домен",
+      "items": [
+        "Сущности: User, Project, ProjectMember, Ticket, Attachment, FixRecord",
+        "Роли в проекте: тимлид, тестировщик, разработчик (ProjectMember)",
+        "Тикет: статус CREATED→CLOSED, приоритет, дедлайн, ответственный",
+        "FixRecord: релиз, коммиты/MR, вердикт тестировщика"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Сервер",
+      "items": [
+        "Слои controller → service → repository; наружу — DTO",
+        "Вход по email + паролю; доступ по ролям проверяет Spring Security",
+        "Схема БД — миграции Flyway"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Окружения",
+      "items": [
+        "dev: БД в Docker, клиент :5173 и API :8080 локально, Vite проксирует /api",
+        "prod: весь стек в Docker Compose на Linux VPS, nginx отдаёт клиент и проксирует /api"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Ограничения",
+      "items": [
+        "Вложение ≤ 5 МБ — проверка на клиенте, в multipart и в сервисе",
+        "Удалить тикет может только тимлид"
+      ]
+    }
+  ]
+}

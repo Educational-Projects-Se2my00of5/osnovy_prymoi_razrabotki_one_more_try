@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "02409464-cbf0-421c-88c1-07903272cfc0",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\architecture-bugtracker-20261124-120528\\candidate.json",
+  "output": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\architecture-bugtracker-20261124-120528\\bugtracker.html",
+  "specification": {
+    "sha256": "2b75799a910874e3598bfdcd89d518d78863a28519d0732f9e8c187ea6a31b91",
+    "bytes": 2686
+  },
+  "artifact": {
+    "sha256": "8dceb13a0263aa7213d543858f0f316265edd772cf131e08623984b0c52eb4eb",
+    "bytes": 939250
+  }
+}

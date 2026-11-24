@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\architecture-bugtracker-20261124-120528\\candidate.json",
+    "sha256": "2b75799a910874e3598bfdcd89d518d78863a28519d0732f9e8c187ea6a31b91",
+    "bytes": 2686
+  },
+  "artifact": {
+    "path": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\architecture-bugtracker-20261124-120528\\bugtracker.html",
+    "sha256": "8dceb13a0263aa7213d543858f0f316265edd772cf131e08623984b0c52eb4eb",
+    "bytes": 939250
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\architecture-bugtracker-20261124-120528\\bugtracker.finalize.json",
+    "summaryReceipt": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\architecture-bugtracker-20261124-120528\\bugtracker.finalize-summary.json",
+    "browserCheckReceipt": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\architecture-bugtracker-20261124-120528\\bugtracker.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.0",
+    "availableVersion": "3.3.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-24T05:08:16.043Z",
+    "source": "network",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4294,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

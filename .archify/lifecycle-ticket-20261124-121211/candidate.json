@@ -1,0 +1,105 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Жизненный цикл тикета",
+    "locale": "ru",
+    "output": ".archify/lifecycle-ticket-20261124-121211/ticket-lifecycle.html",
+    "quality_profile": "showcase"
+  },
+  "mainPath": ["created", "in_progress", "resolved", "closed"],
+  "states": [
+    { "id": "created", "type": "start", "label": "Создан", "sublabel": "CREATED · создаёт тестировщик", "step": "01" },
+    { "id": "in_progress", "type": "active", "label": "В работе", "sublabel": "IN_PROGRESS", "step": "02" },
+    { "id": "resolved", "type": "decision", "label": "Исправлен", "sublabel": "RESOLVED · проверка тестировщика", "step": "03" },
+    { "id": "closed", "type": "success", "label": "Закрыт", "sublabel": "CLOSED · терминальное", "step": "04" },
+    { "id": "reopened", "type": "waiting", "label": "Возвращён", "sublabel": "REOPENED · ждёт разработчика" }
+  ],
+  "transitions": [
+    {
+      "id": "created-to-in-progress",
+      "from": "created",
+      "to": "in_progress",
+      "label": "взять в работу",
+      "note": "исполнитель пуст или текущий"
+    },
+    {
+      "id": "in-progress-to-resolved",
+      "from": "in_progress",
+      "to": "resolved",
+      "label": "передать на проверку",
+      "note": "FixRecord, verdict = PENDING"
+    },
+    {
+      "id": "resolved-to-closed",
+      "from": "resolved",
+      "to": "closed",
+      "label": "тестировщик: закрыть",
+      "note": "verdict = APPROVED"
+    },
+    {
+      "id": "resolved-to-reopened",
+      "from": "resolved",
+      "to": "reopened",
+      "label": "вернуть",
+      "variant": "security"
+    },
+    {
+      "id": "reopened-to-in-progress",
+      "from": "reopened",
+      "to": "in_progress",
+      "label": "взять в работу",
+      "note": "тот же guard"
+    },
+    {
+      "id": "created-to-closed-lead",
+      "from": "created",
+      "to": "closed",
+      "label": "Тимлид: закрыть",
+      "variant": "dashed"
+    },
+    {
+      "id": "in-progress-to-closed-lead",
+      "from": "in_progress",
+      "to": "closed",
+      "label": "Тимлид: закрыть",
+      "variant": "dashed"
+    },
+    {
+      "id": "reopened-to-closed-lead",
+      "from": "reopened",
+      "to": "closed",
+      "label": "Тимлид: закрыть",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Роли и доступ",
+      "items": [
+        "Взять в работу — разработчик; вернуть или закрыть из «Исправлен» — только автор-тестировщик",
+        "Передать на проверку — только назначенный исполнитель",
+        "Тимлид закрывает из любого активного состояния, включая «Исправлен»; FixRecord может отсутствовать"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Побочные эффекты",
+      "items": [
+        "Guard «взять в работу»: исполнитель пуст или текущий; пустой — назначается текущий",
+        "Передача на проверку создаёт FixRecord: релиз, коммиты, verdict = PENDING",
+        "Возврат/закрытие фиксирует verdict, testerComment, reviewedAt; закрытие — closedAt"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Правила",
+      "items": [
+        "Комментарий при возврате необязателен (решение команды)",
+        "Переход «Исправлен → В работе» убран (решение №10): только через «Возвращён»",
+        "Удаление (hard delete) в автомат не входит — право тимлида"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\lifecycle-ticket-20261124-121211\\candidate.json",
+    "sha256": "3a83c7fbb304728b103b13f23f8a296fadd7e6e3b43da43757b4a13455aa3ba6",
+    "bytes": 4123
+  },
+  "artifact": {
+    "path": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\lifecycle-ticket-20261124-121211\\ticket-lifecycle.html",
+    "sha256": "94c66e2450f37f4c5aafb151d4e6a0a2494911ca8d1982df1e7120d602139acc",
+    "bytes": 944435
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\lifecycle-ticket-20261124-121211\\ticket-lifecycle.finalize.json",
+    "summaryReceipt": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\lifecycle-ticket-20261124-121211\\ticket-lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "D:\\User\\Desktop\\учёба\\osnovy_prymoi_razrabotki\\.archify\\lifecycle-ticket-20261124-121211\\ticket-lifecycle.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.0",
+    "availableVersion": "3.3.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-24T05:08:16.043Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3328,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
