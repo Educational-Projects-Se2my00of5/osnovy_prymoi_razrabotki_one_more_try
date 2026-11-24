@@ -32,7 +32,7 @@ npm run test:e2e:codegen  # записать действия в браузер�
 задай адрес клиента, например
 `E2E_BASE_URL=http://localhost:8081 npm run test:e2e` (`APP_PORT` из `.env`).
 
-### Запуск в Docker (изолированный стенд)
+### Запуск в Docker (изолированный стенд + UI Mode)
 
 Из корня репозитория:
 
@@ -40,12 +40,9 @@ npm run test:e2e:codegen  # записать действия в браузер�
 docker compose -f docker-compose.e2e.yml up --build
 ```
 
-Собирает стенд по `docker-compose.e2e.yml` и гоняет тесты. Контейнеры остаются
-запущенными, чтобы можно было посмотреть логи; после прогона удали стенд и тестовую
-БД: `docker compose -f docker-compose.e2e.yml down -v`. Если команда должна
-завершиться сама с кодом тестов (CI), добавь `--abort-on-container-exit --exit-code-from e2e`.
-
-Порты стенда:
+Поднимает отдельный стенд по `docker-compose.e2e.yml` и Playwright UI Mode на
+http://localhost:9323 — тесты запускаются вручную, с пошаговым просмотром DOM,
+сети и консоли. Порты стенда:
 
 - клиент — http://localhost:15173
 - API — http://localhost:18080/api
@@ -53,17 +50,12 @@ docker compose -f docker-compose.e2e.yml up --build
 
 Тесты идут внутри Docker-сети на `http://client`, поэтому занятые порты 5173/8080
 не мешают. Результаты и HTML-отчёт складываются в `client/test-results/` и
-`client/playwright-report/`.
+`client/playwright-report/`. Остановить стенд и удалить тестовую БД:
+`docker compose -f docker-compose.e2e.yml down -v`.
 
-Для интерактивного запуска (Playwright UI Mode на http://localhost:9323):
-
-```bash
-docker compose -f docker-compose.e2e.yml up --build e2e-ui
-```
-
-Compose сам включит профиль `ui` и поднимет зависимости. Остановить стенд:
-`docker compose -f docker-compose.e2e.yml --profile ui down -v` (без профиля
-контейнер `e2e-ui` останется).
+Headless-прогон на этом стенде — локально:
+`E2E_BASE_URL=http://localhost:15173 npm run test:e2e` (нужны Node и Chromium —
+`npx playwright install chromium`).
 
 Тесты последовательные (одна общая БД): каждый создаёт уникальные пользователей,
 проект и тикеты через API, а проверяемый сценарий проходит через UI. Созданные

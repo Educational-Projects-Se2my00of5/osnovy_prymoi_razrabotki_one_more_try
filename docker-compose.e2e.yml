@@ -1,7 +1,7 @@
-# Изолированный стенд только для E2E-тестов Playwright.
+# Изолированный стенд для E2E-тестов Playwright с интерактивным UI Mode.
 # Запуск из корня репозитория: docker compose -f docker-compose.e2e.yml up --build
+# UI Mode: http://localhost:9323 — тесты запускаются вручную в браузере.
 # Остановка: docker compose -f docker-compose.e2e.yml down -v
-# UI Mode: docker compose -f docker-compose.e2e.yml up --build e2e-ui
 name: bugtracker-e2e
 
 services:
@@ -49,25 +49,8 @@ services:
       timeout: 3s
       retries: 20
 
-  e2e:
-    build:
-      context: ./client
-      dockerfile: Dockerfile.e2e
-    environment:
-      E2E_BASE_URL: http://client
-      CI: "1"
-    depends_on:
-      client:
-        condition: service_healthy
-    volumes:
-      - ./client/test-results:/app/test-results
-      - ./client/playwright-report:/app/playwright-report
-    shm_size: "1gb"
-
-  # Интерактивный режим: тесты запускаются вручную в браузере на http://localhost:9323.
-  # Профиль ui, чтобы не стартовать вместе с обычным e2e.
+  # Playwright UI Mode: тесты запускаются вручную в браузере на http://localhost:9323.
   e2e-ui:
-    profiles: ["ui"]
     build:
       context: ./client
       dockerfile: Dockerfile.e2e
