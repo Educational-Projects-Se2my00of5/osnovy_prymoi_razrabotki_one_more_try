@@ -71,9 +71,6 @@ docker compose -f docker-compose.e2e.yml up --build
 `--abort-on-container-exit --exit-code-from e2e`. UI Mode и остальные
 подробности — в [client/README.md](client/README.md#e2e-тесты).
 
-Для интерактивного запуска: `e2e-ui.cmd` → http://localhost:9323 (Playwright UI Mode).
-Стенд остаётся работать, пока его не остановить командой `e2e-stop.cmd`.
-
 Тестовый контур — минимальный по правилам проекта: smoke-проверки API
 (регистрация/вход, CRUD проекта, участников и тикета, матрица прав 401/403)
 и сквозной сценарий жизненного цикла бага — от создания тикета с файлом до
