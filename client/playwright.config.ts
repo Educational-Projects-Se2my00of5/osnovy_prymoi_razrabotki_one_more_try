@@ -5,11 +5,14 @@ import { defineConfig, devices } from '@playwright/test';
  * E2E_BASE_URL=http://localhost:${APP_PORT} (по умолчанию http://localhost).
  */
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:5173';
-// Замедление действий браузера, чтобы успеть разглядеть шаги: SLOWMO=500 (мс).
+// Замедление действий браузера, чтобы успеть разглядеть шаги: SLOWMO (мс).
 const slowMo = Number(process.env.SLOWMO ?? 0) || 0;
+// Slow-mo удлиняет прогон: даём тесту запас времени сверх стандартных 30 с.
+const testTimeout = 30_000 + slowMo * 100;
 
 export default defineConfig({
   testDir: './e2e',
+  timeout: testTimeout,
   outputDir: 'test-results',
   // Одна общая БД на локальном стенде: тесты идут последовательно.
   fullyParallel: false,

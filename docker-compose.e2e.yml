@@ -57,7 +57,7 @@ services:
     environment:
       E2E_BASE_URL: http://client
       # Замедление действий, чтобы успеть увидеть шаги в UI Mode (мс).
-      SLOWMO: "500"
+      SLOWMO: "800"
     depends_on:
       client:
         condition: service_healthy

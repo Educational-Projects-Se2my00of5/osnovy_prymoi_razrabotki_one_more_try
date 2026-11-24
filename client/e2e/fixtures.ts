@@ -232,16 +232,19 @@ export class ApiClient {
 }
 
 /**
- * Программная авторизация: токен и пользователь кладутся в localStorage в формате
- * клиента (bugtracker.token, bugtracker.user), затем приложение грузится заново.
+ * Вход через форму логина, чтобы шаг был виден в UI Mode. Перед входом чистим
+ * прошлую сессию: при смене роли иначе сработает редирект с /login на главную.
  */
 export async function signInAs(page: Page, account: TestAccount): Promise<void> {
-  await page.goto('/login');
-  await page.evaluate((session) => {
-    localStorage.setItem('bugtracker.token', session.token);
-    localStorage.setItem('bugtracker.user', JSON.stringify(session.user));
-  }, { token: account.token, user: account.user });
   await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.removeItem('bugtracker.token');
+    localStorage.removeItem('bugtracker.user');
+  });
+  await page.goto('/login');
+  await page.getByLabel('Email *').fill(account.user.email);
+  await page.getByLabel('Пароль *').fill(account.password);
+  await page.getByRole('button', { name: 'Войти' }).click();
   await expect(page.getByRole('heading', { name: 'Проекты' })).toBeVisible();
 }
 
