@@ -7,6 +7,7 @@ import com.bugtracker.domain.Attachment;
 import com.bugtracker.domain.ProjectMember;
 import com.bugtracker.domain.ProjectRole;
 import com.bugtracker.domain.Ticket;
+import com.bugtracker.domain.TicketStatus;
 import com.bugtracker.repository.AttachmentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -65,6 +66,10 @@ public class AttachmentService {
         if (!uploader.hasRole(ProjectRole.TESTER)
                 || !ticket.getAuthor().getId().equals(uploader.getId())) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "Прикреплять файлы может только автор тикета (тестировщик)");
+        }
+        // Закрытый тикет не редактируется — вложения тоже не добавляем
+        if (ticket.getStatus() == TicketStatus.CLOSED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "В закрытый тикет нельзя добавлять вложения");
         }
         List<AttachmentDto> created = new ArrayList<>();
         if (files == null) {

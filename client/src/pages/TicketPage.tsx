@@ -198,7 +198,7 @@ export function TicketPage() {
   const canAssignSelf = isDeveloper && isActive && ticket.assigned === null;
   const canChangePriority = isTeamLead && isActive;
   const canChangeDeadline = (isTeamLead || (isTester && isAuthor)) && isActive;
-  const canUpload = isTester && isAuthor;
+  const canUpload = isTester && isAuthor && isActive;
   const developers = members.filter((member) => hasRole(member, 'DEVELOPER'));
 
   return (

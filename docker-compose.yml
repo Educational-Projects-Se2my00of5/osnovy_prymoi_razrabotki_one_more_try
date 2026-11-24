@@ -29,6 +29,9 @@ services:
         condition: service_healthy
     ports:
       - "${SERVER_PORT:-8080}:8080"
+    volumes:
+      # Вложения переживают пересоздание контейнера (app.file-storage.dir)
+      - server_data:/app/data
 
   client:
     build: ./client
@@ -40,3 +43,4 @@ services:
 
 volumes:
   pgdata:
+  server_data:

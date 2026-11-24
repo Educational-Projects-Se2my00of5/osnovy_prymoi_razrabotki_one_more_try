@@ -339,6 +339,19 @@ class AuthAndRightsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void cannotUploadToClosedTicket() throws Exception {
+        // Тимлид закрывает тикет из активного статуса
+        mockMvc.perform(post("/tickets/" + ticketId + "/close")
+                        .header("Authorization", bearer(leadToken)))
+                .andExpect(status().isOk());
+        // Автор-тестировщик больше не может прикреплять файлы: закрытый тикет не редактируется
+        mockMvc.perform(multipart("/tickets/" + ticketId + "/attachments")
+                        .file(new MockMultipartFile("files", "late.log", "text/plain", "x".getBytes()))
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void teamLeadManagesProjectOthersDoNot() throws Exception {
         UpdateProjectDto update = new UpdateProjectDto("Новое имя", "новое описание");
         mockMvc.perform(put("/projects/" + projectId)

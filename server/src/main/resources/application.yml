@@ -13,9 +13,9 @@ spring:
     enabled: true
   servlet:
     multipart:
-      # Лимит на одно вложение; суммарный размер запроса ограничен отдельно
+      # Лимит на одно вложение; суммарный размер запроса — как в nginx (50 МБ)
       max-file-size: 5MB
-      max-request-size: 100MB
+      max-request-size: 50MB
 
 app:
   file-storage:
