@@ -32,16 +32,20 @@ npm run test:e2e:codegen  # записать действия в браузер�
 задай адрес клиента, например
 `E2E_BASE_URL=http://localhost:8081 npm run test:e2e` (`APP_PORT` из `.env`).
 
-### Одна команда в Docker (изолированный стенд)
+### Запуск в Docker (изолированный стенд)
 
 Из корня репозитория:
 
-```cmd
-e2e.cmd
+```bash
+docker compose -f docker-compose.e2e.yml up --build
 ```
 
-Скрипт собирает отдельный стенд по `docker-compose.e2e.yml`, гоняет тесты и удаляет
-контейнеры и тестовую БД. Порты стенда:
+Собирает стенд по `docker-compose.e2e.yml` и гоняет тесты. Контейнеры остаются
+запущенными, чтобы можно было посмотреть логи; после прогона удали стенд и тестовую
+БД: `docker compose -f docker-compose.e2e.yml down -v`. Если команда должна
+завершиться сама с кодом тестов (CI), добавь `--abort-on-container-exit --exit-code-from e2e`.
+
+Порты стенда:
 
 - клиент — http://localhost:15173
 - API — http://localhost:18080/api
@@ -49,8 +53,17 @@ e2e.cmd
 
 Тесты идут внутри Docker-сети на `http://client`, поэтому занятые порты 5173/8080
 не мешают. Результаты и HTML-отчёт складываются в `client/test-results/` и
-`client/playwright-report/`; после прогона стенд останавливается, тестовая БД
-удаляется (`down -v`).
+`client/playwright-report/`.
+
+Для интерактивного запуска (Playwright UI Mode на http://localhost:9323):
+
+```bash
+docker compose -f docker-compose.e2e.yml up --build e2e-ui
+```
+
+Compose сам включит профиль `ui` и поднимет зависимости. Остановить стенд:
+`docker compose -f docker-compose.e2e.yml --profile ui down -v` (без профиля
+контейнер `e2e-ui` останется).
 
 Тесты последовательные (одна общая БД): каждый создаёт уникальные пользователей,
 проект и тикеты через API, а проверяемый сценарий проходит через UI. Созданные

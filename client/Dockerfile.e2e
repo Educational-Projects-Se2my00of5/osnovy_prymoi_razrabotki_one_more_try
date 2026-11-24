@@ -9,6 +9,5 @@ COPY e2e ./e2e
 # Нормализуем перевод строки на случай checkout с CRLF.
 RUN sed -i 's/\r$//' ./e2e/docker-entrypoint.sh && chmod +x ./e2e/docker-entrypoint.sh
 
-ENV CI=1
 ENTRYPOINT ["/bin/sh", "/app/e2e/docker-entrypoint.sh"]
 CMD ["npx", "playwright", "test"]
