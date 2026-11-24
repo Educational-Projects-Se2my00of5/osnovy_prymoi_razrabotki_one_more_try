@@ -42,7 +42,10 @@ docker compose -f docker-compose.e2e.yml up --build
 
 Поднимает отдельный стенд по `docker-compose.e2e.yml` и Playwright UI Mode на
 http://localhost:9323 — тесты запускаются вручную, с пошаговым просмотром DOM,
-сети и консоли. Порты стенда:
+сети и консоли. Действия браузера замедлены на 500 мс (`SLOWMO` в
+`docker-compose.e2e.yml`), чтобы шаги было видно; уже записанный trace можно
+проигрывать медленнее — кнопка скорости в панели переключает 0.5x / 1x / 2x.
+Порты стенда:
 
 - клиент — http://localhost:15173
 - API — http://localhost:18080/api

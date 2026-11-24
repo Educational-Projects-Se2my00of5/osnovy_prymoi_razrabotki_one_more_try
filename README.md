@@ -66,7 +66,8 @@ docker compose -f docker-compose.e2e.yml up --build
 Стенд: клиент на http://localhost:15173, API на http://localhost:18080/api,
 отдельная PostgreSQL на localhost:55432. UI Mode открывается на
 http://localhost:9323 — тесты запускаются вручную, с пошаговым просмотром DOM,
-сети и консоли. Тесты идут внутри Docker-сети на `http://client`, поэтому занятые
+сети и консоли; действия замедлены (`SLOWMO`), чтобы шаги было видно. Тесты идут
+внутри Docker-сети на `http://client`, поэтому занятые
 порты 5173/8080 не мешают; отчёт — в `client/playwright-report/`. Остановить и
 удалить тестовую БД: `docker compose -f docker-compose.e2e.yml down -v`.
 Остальные команды — в [client/README.md](client/README.md#e2e-тесты).

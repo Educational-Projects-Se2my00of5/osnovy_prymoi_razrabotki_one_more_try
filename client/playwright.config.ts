@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
  * E2E_BASE_URL=http://localhost:${APP_PORT} (по умолчанию http://localhost).
  */
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:5173';
+// Замедление действий браузера, чтобы успеть разглядеть шаги: SLOWMO=500 (мс).
+const slowMo = Number(process.env.SLOWMO ?? 0) || 0;
 
 export default defineConfig({
   testDir: './e2e',
@@ -23,6 +25,7 @@ export default defineConfig({
     trace: 'on-first-retry',
     video: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    launchOptions: { slowMo },
   },
   projects: [
     {
