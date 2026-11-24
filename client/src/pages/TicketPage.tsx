@@ -171,7 +171,7 @@ export function TicketPage() {
     return (
       <div className="ticket-page">
         <Link to={`/projects/${projectId}/tickets`} className="back-link">
-          ← Назад к проекту
+          ← Назад к тикетам
         </Link>
         <div className="empty-state">{error ?? 'Тикет не найден'}</div>
       </div>
@@ -203,8 +203,8 @@ export function TicketPage() {
 
   return (
     <div className="ticket-page">
-      <Link to={`/projects/${project.id}`} className="back-link">
-        ← Назад к проекту
+      <Link to={`/projects/${project.id}/tickets`} className="back-link">
+        ← Назад к тикетам
       </Link>
       <h1 className="page-title">{ticket.title}</h1>
 
@@ -267,7 +267,7 @@ export function TicketPage() {
                   <article key={record.id} className="record-card">
                     <div className="record-header">
                       <h3 className="record-title">Исправление № {index + 1}</h3>
-                      <span className="record-status">{VERDICT_LABELS[record.verdict]}</span>
+                      <span className="badge record-status">{VERDICT_LABELS[record.verdict]}</span>
                     </div>
                     <div className="record-row">
                       <span className="record-label">Разработчик -</span> {record.author.nickname}

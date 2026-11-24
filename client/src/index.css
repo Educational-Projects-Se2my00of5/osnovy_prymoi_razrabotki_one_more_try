@@ -14,6 +14,8 @@
   --color-text-strong: #111111;
   --color-accent: #2563eb;
   --color-accent-soft: #f0f9ff;
+  /* Заливка чипов и мягких кнопок (Ui-kit: Attachment / Button soft) */
+  --color-accent-soft-strong: #e0f2fe;
   --color-danger: #dc2626;
   --radius-card: 12px;
   --radius-control: 8px;
@@ -83,6 +85,7 @@ body {
   font-weight: 500;
   line-height: 24px;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-primary {
@@ -176,7 +179,12 @@ body {
   text-decoration: none;
 }
 
-.auth-tab-active {
+.auth-tab:hover {
+  background: #f1f5f9;
+}
+
+.auth-tab-active,
+.auth-tab-active:hover {
   background: var(--color-accent-soft);
   color: var(--color-text);
   font-weight: 600;
@@ -229,6 +237,11 @@ body {
   color: var(--color-text-muted);
   font-size: 14px;
   text-decoration: none;
+}
+
+.project-tab:hover {
+  background: #f1f5f9;
+  color: var(--color-text);
 }
 
 .project-tab-active {
@@ -304,7 +317,7 @@ body {
 
 .btn-soft {
   border: none;
-  background: #dbeafe;
+  background: var(--color-accent-soft-strong);
   color: var(--color-accent);
 }
 
@@ -329,6 +342,57 @@ body {
   pointer-events: none;
 }
 
+/* --- Состояния наведения и нажатия (Ui-kit: hover / pressed) --- */
+
+.btn-primary:not(:disabled, .btn-disabled):hover {
+  background: #1d4ed8;
+}
+
+.btn-primary:not(:disabled, .btn-disabled):active {
+  background: #1e40af;
+}
+
+.btn-secondary:not(:disabled, .btn-disabled):hover {
+  border-color: var(--color-border-strong);
+  background: #f1f5f9;
+}
+
+.btn-secondary:not(:disabled, .btn-disabled):active {
+  background: #e2e8f0;
+}
+
+.btn-soft:not(:disabled, .btn-disabled):hover {
+  background: #bae6fd;
+}
+
+.btn-soft:not(:disabled, .btn-disabled):active {
+  background: #7dd3fc;
+}
+
+.btn-danger:not(:disabled, .btn-disabled):hover {
+  background: #b91c1c;
+}
+
+.btn-danger:not(:disabled, .btn-disabled):active {
+  background: #991b1b;
+}
+
+.btn-danger-outline:not(:disabled, .btn-disabled):hover {
+  background: #fef2f2;
+}
+
+.btn-danger-outline:not(:disabled, .btn-disabled):active {
+  background: #fee2e2;
+}
+
+.btn:focus-visible,
+.link-button:focus-visible,
+.modal-close:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .link-button {
   padding: 0;
   border: none;
@@ -338,6 +402,16 @@ body {
   font-size: 13px;
   line-height: 18px;
   cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.link-button:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.link-button:active {
+  color: #1e40af;
 }
 
 /* --- Карточки --- */
@@ -382,7 +456,7 @@ body {
   align-items: center;
   width: fit-content;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--color-accent-soft);
   color: var(--color-accent);
   font-size: 12px;
@@ -426,6 +500,7 @@ body {
   border-radius: var(--radius-card);
   color: inherit;
   text-decoration: none;
+  transition: border-color 0.15s ease;
 }
 
 .project-card:hover {
@@ -521,6 +596,7 @@ body {
   border-radius: var(--radius-card);
   color: inherit;
   text-decoration: none;
+  transition: border-color 0.15s ease;
 }
 
 .ticket-row:hover {
@@ -657,14 +733,16 @@ body {
   align-items: baseline;
   gap: 4px;
   max-width: 100%;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+  color: var(--color-text);
   font-size: 12px;
   line-height: 18px;
   text-decoration: none;
   word-break: break-all;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .chip-size {
@@ -672,14 +750,21 @@ body {
 }
 
 .chip-file {
-  background: #f1f5f9;
+  border-color: var(--color-border);
   color: var(--color-text);
 }
 
 .chip-link {
-  background: #f1f5f9;
-  color: var(--color-text);
+  color: var(--color-accent);
   text-decoration: underline;
+}
+
+.chip:hover {
+  background: #f1f5f9;
+}
+
+.chip-file:hover {
+  border-color: var(--color-border-strong);
 }
 
 .attachment-upload {
@@ -727,9 +812,6 @@ body {
 
 .record-status {
   flex: 0 0 auto;
-  color: var(--color-accent);
-  font-size: 14px;
-  line-height: 20px;
 }
 
 .record-row {
@@ -757,7 +839,7 @@ body {
 }
 
 .record-label {
-  color: var(--color-text-secondary);
+  color: var(--color-text);
 }
 
 .sidebar-section {
@@ -843,6 +925,11 @@ body {
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.modal-close:hover {
+  color: var(--color-text);
 }
 
 .modal-form {
