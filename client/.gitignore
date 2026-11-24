@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Playwright: артефакты прогонов и кэш
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
 # Скачанные макеты Figma для локальной сверки (в репозиторий не входят)
 .figma-ref/
 

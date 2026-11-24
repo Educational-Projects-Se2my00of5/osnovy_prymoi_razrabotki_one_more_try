@@ -11,6 +11,33 @@ npm run dev      # http://localhost:5173, /api проксируется на htt
 
 Требуется запущенный backend (см. корневой README) или БД + `./gradlew bootRun`.
 
+## E2E-тесты
+
+Тесты на Playwright Test проходят по реальному интерфейсу и работают с тем же API,
+что и UI (`/api` через прокси Vite или nginx). Для запуска нужен поднятый стек:
+backend, PostgreSQL и клиент.
+
+```bash
+# один раз: браузер Chromium (и ffmpeg для видео падений)
+npx playwright install chromium
+
+npm run test:e2e          # обычный headless-прогон
+npm run test:e2e:ui       # UI Mode: шаги, DOM, сеть и консоль в реальном времени
+npm run test:e2e:headed   # видимый браузер
+npm run test:e2e:report   # открыть HTML-отчёт после прогона
+npm run test:e2e:codegen  # записать действия в браузере
+```
+
+По умолчанию тесты идут на `http://localhost:5173` (Vite). Для полного Docker-стека
+задай адрес клиента, например
+`E2E_BASE_URL=http://localhost:8081 npm run test:e2e` (`APP_PORT` из `.env`).
+
+Тесты последовательные (одна общая БД): каждый создаёт уникальные пользователей,
+проект и тикеты через API, а проверяемый сценарий проходит через UI. Созданные
+проекты удаляются после теста вместе с тикетами и участниками. При падении
+сохраняются скриншот и видео (`test-results/`), на первом ретрае — trace; HTML-отчёт
+открывается `npm run test:e2e:report` из `playwright-report/`.
+
 ## Сборка
 
 ```bash
