@@ -26,6 +26,16 @@ prompts/   — промты для ИИ-ассистента (выполняют
 
 ## Запуск
 
+### Полный стек в Docker (проверка и деплой на VPS)
+
+```bash
+cp .env.example .env      # один раз: задай POSTGRES_PASSWORD и APP_JWT_SECRET
+docker compose up --build -d
+```
+
+Сайт — `http://localhost:<APP_PORT>` (`APP_PORT` из `.env`, по умолчанию 80), nginx проксирует `/api` на сервер;
+API — `http://localhost:<SERVER_PORT>/api` (по умолчанию 8080). Остановка: `docker compose down`.
+
 ### Разработка (hot reload)
 
 ```bash
@@ -33,15 +43,6 @@ cp .env.example .env                              # один раз; задай 
 docker compose -f docker-compose.dev.yml up -d    # только PostgreSQL
 cd server && ./gradlew bootRun                    # backend: http://localhost:8080/api (нужен JDK 21)
 cd client && npm install && npm run dev           # frontend: http://localhost:5173, /api проксируется на :8080
-```
-
-### Полный стек (проверка и деплой на VPS)
-
-```bash
-cp .env.example .env      # задай POSTGRES_PASSWORD и APP_JWT_SECRET
-docker compose up --build
-# клиент: http://localhost (nginx проксирует /api на сервер)
-# API:    http://localhost:8080/api
 ```
 
 Порты публикации задаются в `.env`: `APP_PORT` (по умолчанию 80) и `SERVER_PORT` (по умолчанию 8080). Если порт занят, поменяй значение и открывай клиент по нему (например, `APP_PORT=8081` → http://localhost:8081).
@@ -57,7 +58,19 @@ cd server && ./gradlew test
 
 # Полный стек одной командой (клиент + API + БД)
 docker compose up --build -d
+
+# E2E-стенд с Playwright UI Mode
+docker compose -f docker-compose.e2e.yml up --build
 ```
+
+Стенд: клиент на http://localhost:15173, API на http://localhost:18080/api,
+отдельная PostgreSQL на localhost:55432. UI Mode открывается на
+http://localhost:9323 — тесты запускаются вручную, с пошаговым просмотром DOM,
+сети и консоли; действия замедлены (`SLOWMO`), чтобы шаги было видно. Тесты идут
+внутри Docker-сети на `http://client`, поэтому занятые
+порты 5173/8080 не мешают; отчёт — в `client/playwright-report/`. Остановить и
+удалить тестовую БД: `docker compose -f docker-compose.e2e.yml down -v`.
+Остальные команды — в [client/README.md](client/README.md#e2e-тесты).
 
 Тестовый контур — минимальный по правилам проекта: smoke-проверки API
 (регистрация/вход, CRUD проекта, участников и тикета, матрица прав 401/403)

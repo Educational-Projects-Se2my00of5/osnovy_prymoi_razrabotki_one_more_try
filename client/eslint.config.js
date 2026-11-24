@@ -25,4 +25,15 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // E2E-тесты выполняются в Node (Playwright), а в page.evaluate — код браузера.
+    files: ['e2e/**/*.ts', 'playwright.config.ts'],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
+    rules: {
+      // В E2E-файлах нет React-компонентов: «use» — это параметр фикстуры Playwright.
+      'react-hooks/rules-of-hooks': 'off',
+    },
+  },
 )

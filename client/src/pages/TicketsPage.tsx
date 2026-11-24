@@ -104,6 +104,7 @@ export function TicketsPage() {
           />
           <select
             className="field-input filter-select"
+            aria-label="Статус"
             value={draft.status}
             onChange={(event) => setDraft({ ...draft, status: event.target.value as TicketStatus | '' })}
           >
@@ -116,6 +117,7 @@ export function TicketsPage() {
           </select>
           <select
             className="field-input filter-select"
+            aria-label="Приоритет"
             value={draft.priority}
             onChange={(event) => setDraft({ ...draft, priority: event.target.value as TicketPriority | '' })}
           >
@@ -128,6 +130,7 @@ export function TicketsPage() {
           </select>
           <select
             className="field-input filter-select"
+            aria-label="Ответственный"
             value={draft.assignedId}
             onChange={(event) => setDraft({ ...draft, assignedId: event.target.value })}
           >
@@ -140,6 +143,7 @@ export function TicketsPage() {
           </select>
           <select
             className="field-input filter-select"
+            aria-label="Направление"
             value={draft.order}
             onChange={(event) => setDraft({ ...draft, order: event.target.value as 'desc' | 'asc' })}
           >
@@ -149,6 +153,7 @@ export function TicketsPage() {
           <div className="filters-sort">
             <select
               className="field-input filter-select"
+              aria-label="Сортировка"
               value={draft.sort}
               onChange={(event) => setDraft({ ...draft, sort: event.target.value as 'priority' | 'createdAt' })}
             >
