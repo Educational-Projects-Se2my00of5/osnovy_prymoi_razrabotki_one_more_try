@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -112,9 +113,11 @@ class AuthAndRightsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void nonMemberIsForbidden() throws Exception {
-        // проекты и список проектов доступны любому авторизованному
+        // список проектов доступен авторизованному, но чужие проекты в него не попадают
         mockMvc.perform(get("/projects").header("Authorization", bearer(outsiderToken)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        // карточка проекта по прямой ссылке пока доступна (права на чтение не ограничены)
         mockMvc.perform(get("/projects/" + projectId).header("Authorization", bearer(outsiderToken)))
                 .andExpect(status().isOk());
         // участники, тикеты, карточка тикета — только участникам
@@ -130,6 +133,64 @@ class AuthAndRightsIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(
                                 new CreateTicketDto("Ghost ticket", "x", TicketPriority.LOW))))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void projectsListShowsOnlyOwnProjects() throws Exception {
+        // тимлид видит созданный проект
+        mockMvc.perform(get("/projects").header("Authorization", bearer(leadToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(projectId));
+        // после добавления в участники проект появляется в списке
+        String outsiderNickname = "ghost" + UUID.randomUUID().toString().substring(0, 8);
+        String outsiderToken = register(outsiderNickname);
+        mockMvc.perform(get("/projects").header("Authorization", bearer(outsiderToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        addMember(outsiderNickname, ProjectRole.TESTER);
+        mockMvc.perform(get("/projects").header("Authorization", bearer(outsiderToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void addMemberByEmail() throws Exception {
+        String extraNickname = "extra" + UUID.randomUUID().toString().substring(0, 8);
+        String extraEmail = extraNickname + "@test.local";
+        register(extraNickname);
+
+        // добавление существующего пользователя по email
+        mockMvc.perform(post("/projects/" + projectId + "/members")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new AddMemberDto(extraEmail, Set.of(ProjectRole.DEVELOPER)))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.email").value(extraEmail));
+        // повторное добавление — 409
+        mockMvc.perform(post("/projects/" + projectId + "/members")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new AddMemberDto(extraEmail, Set.of(ProjectRole.TESTER)))))
+                .andExpect(status().isConflict());
+        // неизвестный email — 404 с понятным текстом
+        mockMvc.perform(post("/projects/" + projectId + "/members")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new AddMemberDto("nobody@test.local", Set.of(ProjectRole.TESTER)))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Пользователь с таким email не найден"));
+        // некорректный email — 400
+        mockMvc.perform(post("/projects/" + projectId + "/members")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new AddMemberDto("not-an-email", Set.of(ProjectRole.TESTER)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Некорректный email"));
     }
 
     @Test
@@ -215,7 +276,7 @@ class AuthAndRightsIntegrationTest extends AbstractIntegrationTest {
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new AddMemberDto("newbie", Set.of(ProjectRole.DEVELOPER)))))
+                                new AddMemberDto("newbie@test.local", Set.of(ProjectRole.DEVELOPER)))))
                 .andExpect(status().isForbidden());
         // тестировщик не меняет роли
         mockMvc.perform(put("/projects/" + projectId + "/members/" + devMemberId + "/roles")
@@ -278,6 +339,19 @@ class AuthAndRightsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void cannotUploadToClosedTicket() throws Exception {
+        // Тимлид закрывает тикет из активного статуса
+        mockMvc.perform(post("/tickets/" + ticketId + "/close")
+                        .header("Authorization", bearer(leadToken)))
+                .andExpect(status().isOk());
+        // Автор-тестировщик больше не может прикреплять файлы: закрытый тикет не редактируется
+        mockMvc.perform(multipart("/tickets/" + ticketId + "/attachments")
+                        .file(new MockMultipartFile("files", "late.log", "text/plain", "x".getBytes()))
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void teamLeadManagesProjectOthersDoNot() throws Exception {
         UpdateProjectDto update = new UpdateProjectDto("Новое имя", "новое описание");
         mockMvc.perform(put("/projects/" + projectId)
@@ -329,7 +403,7 @@ class AuthAndRightsIntegrationTest extends AbstractIntegrationTest {
         MvcResult result = mockMvc.perform(post("/projects/" + projectId + "/members")
                         .header("Authorization", bearer(leadToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname, Set.of(role)))))
+                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname + "@test.local", Set.of(role)))))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();

@@ -28,6 +28,7 @@ import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -143,6 +144,14 @@ class ApiSmokeIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
 
+        // Лимит на одно вложение — 5 МБ
+        mockMvc.perform(multipart("/tickets/" + ticketId + "/attachments")
+                        .file(new MockMultipartFile("files", "big.bin", "application/octet-stream",
+                                new byte[5 * 1024 * 1024 + 1]))
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("5 МБ")));
+
         // Реестр: фильтр по статусу и поиск по названию
         mockMvc.perform(get("/projects/" + projectId + "/tickets")
                         .param("status", "CREATED")
@@ -225,12 +234,12 @@ class ApiSmokeIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/tickets/" + ticketId).header("Authorization", bearer(outsiderToken)))
                 .andExpect(status().isForbidden());
 
-        // 403 — действия вне роли по матрице прав
+        // Проверки прав по матрице: 403 вне роли; срок доступен автору-тестировщику
         mockMvc.perform(post("/projects/" + projectId + "/members")
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new AddMemberDto("nobody" + suffix, Set.of(ProjectRole.TESTER)))))
+                                new AddMemberDto("nobody" + suffix + "@test.local", Set.of(ProjectRole.TESTER)))))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/projects/" + projectId + "/tickets")
                         .header("Authorization", bearer(devToken))
@@ -249,11 +258,12 @@ class ApiSmokeIntegrationTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new AssignDeveloperDto(null))))
                 .andExpect(status().isForbidden());
+        // Автор-тестировщик может назначить срок, но приоритет — только тимлид
         mockMvc.perform(post("/tickets/" + ticketId + "/deadline")
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new DeadlineDto(null))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
         mockMvc.perform(post("/tickets/" + ticketId + "/priority")
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -295,7 +305,7 @@ class ApiSmokeIntegrationTest extends AbstractIntegrationTest {
         MvcResult result = mockMvc.perform(post("/projects/" + projectId + "/members")
                         .header("Authorization", bearer(leadToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname, Set.of(role)))))
+                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname + "@test.local", Set.of(role)))))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();

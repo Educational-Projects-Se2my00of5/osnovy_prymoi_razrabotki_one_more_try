@@ -12,7 +12,6 @@ import com.bugtracker.domain.User;
 import com.bugtracker.repository.ProjectMemberRepository;
 import com.bugtracker.repository.ProjectRepository;
 import com.bugtracker.repository.TicketRepository;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,14 +50,16 @@ public class ProjectService {
 
     @Transactional(readOnly = true)
     public List<ProjectDto> list() {
-        // Счётчики по всем проектам — двумя групповыми запросами вместо N+1.
+        // Пользователь видит только проекты, участником которых он является.
+        UUID userId = currentUserResolver.requireUser().getId();
+        // Счётчики по проектам — двумя групповыми запросами вместо N+1.
         Map<UUID, Long> ticketCounts = ticketRepository.countTicketsByProject().stream()
                 .collect(Collectors.toMap(TicketRepository.ProjectTicketCount::getProjectId,
                         TicketRepository.ProjectTicketCount::getTotal));
         Map<UUID, Long> memberCounts = projectMemberRepository.countMembersByProject().stream()
                 .collect(Collectors.toMap(ProjectMemberRepository.ProjectMemberCount::getProjectId,
                         ProjectMemberRepository.ProjectMemberCount::getTotal));
-        return projectRepository.findAll(Sort.by(Sort.Direction.ASC, "createdAt")).stream()
+        return projectRepository.findAllByMemberUserId(userId).stream()
                 .map(project -> projectMapper.toDto(project,
                         ticketCounts.getOrDefault(project.getId(), 0L),
                         memberCounts.getOrDefault(project.getId(), 0L)))

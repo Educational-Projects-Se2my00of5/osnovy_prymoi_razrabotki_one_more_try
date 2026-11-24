@@ -460,13 +460,9 @@ body {
 
 /* --- Фильтры реестра тикетов --- */
 
+/* Единый flex-контейнер: элементы переносятся по мере необходимости,
+   а поля растягиваются и заполняют свободную ширину строки. */
 .filters {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.filters-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -476,15 +472,37 @@ body {
 .filter-search {
   flex: 1 1 320px;
   width: auto;
-  min-width: 220px;
+  min-width: 200px;
 }
 
 .filter-select {
+  flex: 1 1 210px;
   width: auto;
-  min-width: 170px;
+  min-width: 190px;
 }
 
-.filters-apply {
+/* Сортировка и кнопки переносятся вместе и не разрываются внутри строки:
+   пока группе хватает места, кнопки стоят рядом с сортировкой. */
+.filters-sort {
+  display: flex;
+  flex: 1 1 432px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.filters-sort .filter-select {
+  flex: 1 1 190px;
+  max-width: 420px;
+  min-width: 160px;
+}
+
+.filters-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 12px;
   margin-left: auto;
 }
 
@@ -658,21 +676,36 @@ body {
   color: var(--color-text);
 }
 
+.chip-link {
+  background: #f1f5f9;
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
 .attachment-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
   margin-top: 4px;
+}
+
+.attachment-hint {
+  color: var(--color-text-secondary);
+  font-size: 12px;
 }
 
 .record-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .record-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   padding: 16px 20px;
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
 }
@@ -682,6 +715,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .record-title {
@@ -690,11 +725,35 @@ body {
   font-weight: 600;
 }
 
+.record-status {
+  flex: 0 0 auto;
+  color: var(--color-accent);
+  font-size: 14px;
+  line-height: 20px;
+}
+
 .record-row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.record-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.record-row-comment {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.record-comment {
+  white-space: pre-line;
 }
 
 .record-label {
@@ -849,40 +908,36 @@ body {
 }
 
 @media (max-width: 900px) {
-  .page,
-  .project-page,
-  .ticket-page {
-    padding: 24px 20px;
-  }
-
-  .app-header {
-    padding: 0 20px;
-  }
-
-  .ticket-layout {
-    grid-template-columns: 1fr;
-  }
-
   .project-grid {
     grid-template-columns: 1fr;
   }
+}
 
-  .filters-row {
-    align-items: stretch;
-  }
-
+@media (max-width: 700px) {
+  /* На узких экранах фильтры идут в один столбец, а кнопки занимают всю строку. */
   .filter-search,
-  .filter-select {
-    width: 100%;
+  .filter-select,
+  .filters-sort,
+  .filters-sort .filter-select {
+    flex-basis: 100%;
   }
 
-  .filters-apply {
+  .filters-sort {
+    flex-wrap: wrap;
     margin-left: 0;
   }
 
-  .table {
-    display: block;
-    overflow-x: auto;
+  .filters-sort .filter-select {
+    max-width: none;
+  }
+
+  .filters-actions {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .filters-actions .btn {
+    flex: 1;
   }
 }
 

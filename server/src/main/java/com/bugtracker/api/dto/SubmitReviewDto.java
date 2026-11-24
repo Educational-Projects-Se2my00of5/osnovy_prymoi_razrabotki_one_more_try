@@ -8,14 +8,15 @@ import java.util.List;
 
 /**
  * Передача тикета на проверку (сценарий 10, СП-2 этап 1):
- * релиз и ссылки на коммиты/MR обязательны — 400 «Укажите релиз и ссылки на MR».
- * Каждая ссылка — URL со схемой http(s):// (MR/коммит GitHub/GitLab), без
- * обращения к внешним API (промт 05).
+ * релиз и ссылки на коммиты/MR обязательны; сообщения валидации раздельные,
+ * чтобы клиент показывал, что именно не заполнено. Каждая ссылка — URL со
+ * схемой http(s):// (MR/коммит GitHub/GitLab), без обращения к внешним API.
  */
 public record SubmitReviewDto(
-        @NotBlank(message = "Укажите релиз и ссылки на MR")
+        @NotBlank(message = "Укажите релиз")
         String release,
-        @NotEmpty(message = "Укажите релиз и ссылки на MR")
-        List<@Pattern(regexp = "^https?://\\S+$", message = "Укажите релиз и ссылки на MR") String> commitLinks
+        @NotEmpty(message = "Укажите ссылки на коммиты/MR")
+        List<@Pattern(regexp = "^https?://\\S+$",
+                message = "Ссылка должна начинаться с http:// или https://") String> commitLinks
 ) {
 }

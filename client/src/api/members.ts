@@ -6,8 +6,8 @@ export function listMembers(projectId: Uuid): Promise<MemberDto[]> {
   return request<MemberDto[]>(`/projects/${projectId}/members`);
 }
 
-/** Добавление участника по логину (сценарий 4). */
-export function addMember(projectId: Uuid, dto: { nickname: string; roles: ProjectRole[] }): Promise<MemberDto> {
+/** Добавление участника по email (сценарий 4). */
+export function addMember(projectId: Uuid, dto: { email: string; roles: ProjectRole[] }): Promise<MemberDto> {
   return request<MemberDto>(`/projects/${projectId}/members`, { method: 'POST', body: dto });
 }
 

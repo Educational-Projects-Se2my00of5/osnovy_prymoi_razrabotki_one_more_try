@@ -6,7 +6,8 @@ import { useAuth } from '../auth/auth-context';
 
 /**
  * Вход в систему (IA «Вход», макет «Экран входа»: карточка с вкладками Вход/Регистрация).
- * Переход после входа выполняет гвард RequireGuest — по запомненному пути.
+ * После входа всегда открывается главная: возврат на прошлую страницу не нужен
+ * (пользователь мог выйти из аккаунта и войти под другим).
  */
 export function LoginPage() {
   const { login } = useAuth();
@@ -39,13 +40,13 @@ export function LoginPage() {
         </div>
         <form className="auth-form" onSubmit={handleSubmit}>
           <label className="field">
-            <span className="field-label">Логин *</span>
+            <span className="field-label">Email *</span>
             <input
               className="field-input"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="Введите логин"
+              placeholder="Введите email"
               required
             />
           </label>

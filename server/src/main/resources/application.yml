@@ -13,8 +13,9 @@ spring:
     enabled: true
   servlet:
     multipart:
-      max-file-size: 25MB
-      max-request-size: 100MB
+      # Лимит на одно вложение; суммарный размер запроса — как в nginx (50 МБ)
+      max-file-size: 5MB
+      max-request-size: 50MB
 
 app:
   file-storage:

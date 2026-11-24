@@ -7,6 +7,7 @@ import com.bugtracker.domain.Attachment;
 import com.bugtracker.domain.ProjectMember;
 import com.bugtracker.domain.ProjectRole;
 import com.bugtracker.domain.Ticket;
+import com.bugtracker.domain.TicketStatus;
 import com.bugtracker.repository.AttachmentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,9 @@ import java.util.UUID;
  */
 @Service
 public class AttachmentService {
+
+    /** Предельный размер одного вложения — 5 МБ (совпадает с multipart-лимитом). */
+    private static final long MAX_FILE_SIZE = 5L * 1024 * 1024;
 
     private final AttachmentRepository attachmentRepository;
     private final FileStorage fileStorage;
@@ -63,6 +67,10 @@ public class AttachmentService {
                 || !ticket.getAuthor().getId().equals(uploader.getId())) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "Прикреплять файлы может только автор тикета (тестировщик)");
         }
+        // Закрытый тикет не редактируется — вложения тоже не добавляем
+        if (ticket.getStatus() == TicketStatus.CLOSED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "В закрытый тикет нельзя добавлять вложения");
+        }
         List<AttachmentDto> created = new ArrayList<>();
         if (files == null) {
             return created;
@@ -70,6 +78,11 @@ public class AttachmentService {
         for (MultipartFile file : files) {
             if (file == null || file.isEmpty()) {
                 continue;
+            }
+            if (file.getSize() > MAX_FILE_SIZE) {
+                String name = StringUtils.hasText(file.getOriginalFilename())
+                        ? file.getOriginalFilename() : "файл";
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "Файл «" + name + "» больше 5 МБ");
             }
             FileStorage.StoredFile stored = fileStorage.store(file);
             String originalName = file.getOriginalFilename();

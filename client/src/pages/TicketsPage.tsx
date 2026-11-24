@@ -28,8 +28,8 @@ const DEFAULT_FILTERS: FilterState = {
   status: '',
   priority: '',
   assignedId: '',
-  sort: 'priority',
-  order: 'desc',
+  sort: 'createdAt',
+  order: 'asc',
 };
 
 /** Реестр тикетов проекта (макет «Тикеты»): фильтры, сортировка, создание. */
@@ -96,73 +96,73 @@ export function TicketsPage() {
         <div className="card-divider" />
 
         <div className="filters">
-          <div className="filters-row">
-            <input
-              className="field-input filter-search"
-              value={draft.query}
-              onChange={(event) => setDraft({ ...draft, query: event.target.value })}
-              placeholder="Поиск по тикетам"
-            />
-            <select
-              className="field-input filter-select"
-              value={draft.status}
-              onChange={(event) => setDraft({ ...draft, status: event.target.value as TicketStatus | '' })}
-            >
-              <option value="">Статус: Все</option>
-              {STATUS_OPTIONS.map((status) => (
-                <option key={status} value={status}>
-                  Статус: {STATUS_LABELS[status]}
-                </option>
-              ))}
-            </select>
-            <select
-              className="field-input filter-select"
-              value={draft.priority}
-              onChange={(event) => setDraft({ ...draft, priority: event.target.value as TicketPriority | '' })}
-            >
-              <option value="">Приоритет: Все</option>
-              {PRIORITY_OPTIONS.map((priority) => (
-                <option key={priority} value={priority}>
-                  Приоритет: {PRIORITY_LABELS[priority]}
-                </option>
-              ))}
-            </select>
-            <select
-              className="field-input filter-select"
-              value={draft.assignedId}
-              onChange={(event) => setDraft({ ...draft, assignedId: event.target.value })}
-            >
-              <option value="">Ответственный: Все</option>
-              {developers.map((member) => (
-                <option key={member.id} value={member.id}>
-                  Ответственный: {member.user.nickname}
-                </option>
-              ))}
-            </select>
-            <button type="button" className="btn btn-secondary" onClick={handleReset}>
-              Сбросить
-            </button>
-          </div>
-          <div className="filters-row">
-            <select
-              className="field-input filter-select"
-              value={draft.order}
-              onChange={(event) => setDraft({ ...draft, order: event.target.value as 'desc' | 'asc' })}
-            >
-              <option value="desc">Направление: От большего</option>
-              <option value="asc">Направление: От меньшего</option>
-            </select>
+          <input
+            className="field-input filter-search"
+            value={draft.query}
+            onChange={(event) => setDraft({ ...draft, query: event.target.value })}
+            placeholder="Поиск по тикетам"
+          />
+          <select
+            className="field-input filter-select"
+            value={draft.status}
+            onChange={(event) => setDraft({ ...draft, status: event.target.value as TicketStatus | '' })}
+          >
+            <option value="">Статус: Все</option>
+            {STATUS_OPTIONS.map((status) => (
+              <option key={status} value={status}>
+                Статус: {STATUS_LABELS[status]}
+              </option>
+            ))}
+          </select>
+          <select
+            className="field-input filter-select"
+            value={draft.priority}
+            onChange={(event) => setDraft({ ...draft, priority: event.target.value as TicketPriority | '' })}
+          >
+            <option value="">Приоритет: Все</option>
+            {PRIORITY_OPTIONS.map((priority) => (
+              <option key={priority} value={priority}>
+                Приоритет: {PRIORITY_LABELS[priority]}
+              </option>
+            ))}
+          </select>
+          <select
+            className="field-input filter-select"
+            value={draft.assignedId}
+            onChange={(event) => setDraft({ ...draft, assignedId: event.target.value })}
+          >
+            <option value="">Ответственный: Все</option>
+            {developers.map((member) => (
+              <option key={member.id} value={member.id}>
+                Ответственный: {member.user.nickname}
+              </option>
+            ))}
+          </select>
+          <select
+            className="field-input filter-select"
+            value={draft.order}
+            onChange={(event) => setDraft({ ...draft, order: event.target.value as 'desc' | 'asc' })}
+          >
+            <option value="desc">Направление: От большего</option>
+            <option value="asc">Направление: От меньшего</option>
+          </select>
+          <div className="filters-sort">
             <select
               className="field-input filter-select"
               value={draft.sort}
               onChange={(event) => setDraft({ ...draft, sort: event.target.value as 'priority' | 'createdAt' })}
             >
               <option value="priority">Сортировка: Приоритет</option>
-              <option value="createdAt">Сортировка: Дата</option>
+              <option value="createdAt">Сортировка: Дата создания</option>
             </select>
-            <button type="button" className="btn btn-primary filters-apply" onClick={() => setApplied(draft)}>
-              Применить
-            </button>
+            <div className="filters-actions">
+              <button type="button" className="btn btn-secondary" onClick={handleReset}>
+                Сбросить
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => setApplied(draft)}>
+                Применить
+              </button>
+            </div>
           </div>
         </div>
 
@@ -190,7 +190,7 @@ export function TicketsPage() {
                   </span>
                   <span>
                     <span className="ticket-meta-label">Ответственный -</span>{' '}
-                    {ticket.assigned?.nickname ?? 'Не назначен'}
+                    {ticket.assigned?.nickname ?? '—'}
                   </span>
                   <span>
                     <span className="ticket-meta-label">Срок -</span>{' '}

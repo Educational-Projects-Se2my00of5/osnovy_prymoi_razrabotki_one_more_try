@@ -34,6 +34,14 @@ import { errorMessage } from '../utils/errors';
 
 type TicketModal = 'submit' | 'reopen' | 'close' | 'edit' | 'delete' | 'assign' | 'priority' | 'deadline' | null;
 
+/** Предельный размер одного вложения — 5 МБ (совпадает с лимитом сервера). */
+const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
+
+/** Растровые изображения открываем в новой вкладке, остальные файлы скачиваем. */
+function isImageAttachment(fileName: string): boolean {
+  return /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(fileName);
+}
+
 /**
  * Карточка тикета (макет «Карточка тикета»): описание, вложения, история
  * исправлений; справа — статус, ответственный, срок, автор и кнопки
@@ -48,6 +56,7 @@ export function TicketPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [modal, setModal] = useState<TicketModal>(null);
   const [uploading, setUploading] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -99,25 +108,43 @@ export function TicketPage() {
     if (files.length === 0) {
       return;
     }
+    setAttachmentError(null);
+    const oversized = files.find((file) => file.size > MAX_ATTACHMENT_SIZE);
+    if (oversized) {
+      setAttachmentError(`Файл «${oversized.name}» больше 5 МБ`);
+      return;
+    }
     setUploading(true);
-    setActionError(null);
     try {
       await uploadAttachments(ticketId, files);
       await loadTicket();
     } catch (err) {
-      setActionError(errorMessage(err, 'Не удалось загрузить файлы'));
+      setAttachmentError(errorMessage(err, 'Не удалось загрузить файлы'));
     } finally {
       setUploading(false);
     }
   };
 
-  /** Вложения закрыты JWT: скачиваем через fetch, а не прямой ссылкой. */
+  /** Вложения закрыты JWT: скачиваем через fetch; изображения открываем в новой вкладке. */
   const handleDownload = async (attachment: AttachmentDto) => {
-    setActionError(null);
+    const isImage = isImageAttachment(attachment.fileName);
+    // Вкладку открываем сразу по клику, иначе браузер заблокирует всплывающее окно
+    const imageTab = isImage ? window.open('', '_blank') : null;
+    setAttachmentError(null);
     setDownloadingId(attachment.id);
     try {
       const blob = await downloadAttachment(attachment.fileUrl);
       const objectUrl = URL.createObjectURL(blob);
+      if (isImage) {
+        if (imageTab) {
+          imageTab.opener = null;
+          imageTab.location.href = objectUrl;
+        } else {
+          window.open(objectUrl, '_blank', 'noopener,noreferrer');
+        }
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 300_000);
+        return;
+      }
       const link = document.createElement('a');
       link.href = objectUrl;
       link.download = attachment.fileName;
@@ -125,7 +152,8 @@ export function TicketPage() {
       // Даём браузеру время начать скачивание, затем освобождаем blob
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     } catch (err) {
-      setActionError(errorMessage(err, 'Не удалось скачать файл'));
+      imageTab?.close();
+      setAttachmentError(errorMessage(err, 'Не удалось скачать файл'));
     } finally {
       setDownloadingId(null);
     }
@@ -161,17 +189,16 @@ export function TicketPage() {
   const canReopen = isTester && isAuthor && ticket.status === 'RESOLVED';
   const canTake =
     isDeveloper &&
-    (((ticket.status === 'CREATED' || ticket.status === 'REOPENED') &&
-      (ticket.assigned === null || isAssigned)) ||
-      (ticket.status === 'RESOLVED' && isAssigned));
+    (ticket.status === 'CREATED' || ticket.status === 'REOPENED') &&
+    (ticket.assigned === null || isAssigned);
   const canClose = isActive && ((isTester && isAuthor && ticket.status === 'RESOLVED') || isTeamLead);
   const canEdit = isTester && isAuthor && isActive;
   const canDelete = isTeamLead;
   const canAssign = isTeamLead && isActive;
   const canAssignSelf = isDeveloper && isActive && ticket.assigned === null;
   const canChangePriority = isTeamLead && isActive;
-  const canChangeDeadline = isTeamLead && isActive;
-  const canUpload = isTester && isAuthor;
+  const canChangeDeadline = (isTeamLead || (isTester && isAuthor)) && isActive;
+  const canUpload = isTester && isAuthor && isActive;
   const developers = members.filter((member) => hasRole(member, 'DEVELOPER'));
 
   return (
@@ -222,8 +249,10 @@ export function TicketPage() {
                   {uploading ? 'Загружаем…' : 'Прикрепить файлы'}
                   <input type="file" multiple hidden onChange={handleUpload} disabled={uploading} />
                 </label>
+                <span className="attachment-hint">до 5 МБ на файл</span>
               </div>
             )}
+            {attachmentError && <p className="form-error">{attachmentError}</p>}
           </section>
 
           <div className="card-divider" />
@@ -234,11 +263,14 @@ export function TicketPage() {
               <p className="muted">Записей пока нет.</p>
             ) : (
               <div className="record-list">
-                {ticket.fixRecords.map((record) => (
+                {ticket.fixRecords.map((record, index) => (
                   <article key={record.id} className="record-card">
                     <div className="record-header">
-                      <h3 className="record-title">{record.author.nickname}</h3>
-                      <span className="badge">{VERDICT_LABELS[record.verdict]}</span>
+                      <h3 className="record-title">Исправление № {index + 1}</h3>
+                      <span className="record-status">{VERDICT_LABELS[record.verdict]}</span>
+                    </div>
+                    <div className="record-row">
+                      <span className="record-label">Разработчик -</span> {record.author.nickname}
                     </div>
                     <div className="record-row">
                       <span className="record-label">Релиз:</span> {record.release}
@@ -254,10 +286,11 @@ export function TicketPage() {
                       </div>
                     </div>
                     <div className="record-row">
-                      <span className="record-label">Тестировщик:</span> {record.tester?.nickname ?? '—'}
+                      <span className="record-label">Тестировщик -</span> {record.tester?.nickname ?? '—'}
                     </div>
-                    <div className="record-row">
-                      <span className="record-label">Комментарий:</span> {record.testerComment ?? '—'}
+                    <div className="record-row record-row-comment">
+                      <span className="record-label">Комментарий:</span>
+                      <span className="record-comment">{record.testerComment ?? '—'}</span>
                     </div>
                   </article>
                 ))}
@@ -293,7 +326,7 @@ export function TicketPage() {
                 </button>
               )}
             </div>
-            <span className="sidebar-value">{ticket.assigned?.nickname ?? 'Не назначен'}</span>
+            <span className="sidebar-value">{ticket.assigned?.nickname ?? '—'}</span>
             {canAssignSelf && (
               <button type="button" className="link-button" onClick={handleAssignSelf}>
                 назначить на себя
@@ -469,8 +502,16 @@ function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const filledLinks = links.map((link) => link.trim()).filter(Boolean);
-    if (!release.trim() || filledLinks.length === 0) {
-      setError('Заполните обязательные поля');
+    if (!release.trim()) {
+      setError('Укажите релиз');
+      return;
+    }
+    if (filledLinks.length === 0) {
+      setError('Укажите ссылки на коммиты/MR');
+      return;
+    }
+    if (filledLinks.some((link) => !/^https?:\/\/\S+$/.test(link))) {
+      setError('Ссылка должна начинаться с http:// или https://');
       return;
     }
     setSubmitting(true);
@@ -860,7 +901,7 @@ interface DeadlineModalProps extends ModalShellProps {
   onSubmit: (deadline: string | null) => Promise<void>;
 }
 
-/** Назначение или снятие срока тимлидом (матрица прав). */
+/** Назначение или снятие срока тимлидом или автором-тестировщиком (матрица прав). */
 function DeadlineModal({ deadline, onClose, onSubmit }: DeadlineModalProps) {
   const [value, setValue] = useState(toDateInputValue(deadline));
   const [error, setError] = useState<string | null>(null);

@@ -218,14 +218,14 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
     void commitLinksMustBeHttpUrls() throws Exception {
         mockMvc.perform(post("/tickets/" + ticketId + "/take").header("Authorization", bearer(devToken)))
                 .andExpect(status().isOk());
-        // Ссылка не URL-формата — 400 с текстом «Укажите релиз и ссылки на MR»
+        // Ссылка не URL-формата — 400 с понятным текстом
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new SubmitReviewDto("release-1", List.of("не ссылка")))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Укажите релиз и ссылки на MR"));
+                .andExpect(jsonPath("$.detail").value("Ссылка должна начинаться с http:// или https://"));
         // Схема отличная от http(s) — тоже 400
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))
@@ -233,7 +233,7 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(
                                 new SubmitReviewDto("release-1", List.of("ftp://files.example/mr/1")))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Укажите релиз и ссылки на MR"));
+                .andExpect(jsonPath("$.detail").value("Ссылка должна начинаться с http:// или https://"));
         // Валидные MR/commit-ссылки проходят
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))
@@ -292,15 +292,23 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(
                                 new SubmitReviewDto("release-1", List.of("https://mr.example/0")))))
                 .andExpect(status().isForbidden());
-        // Релиз и ссылки обязательны — 400 «Укажите релиз и ссылки на MR»
+        // Релиз и ссылки обязательны — раздельные понятные сообщения
         mockMvc.perform(post("/tickets/" + ticketId + "/take").header("Authorization", bearer(devToken)))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new SubmitReviewDto(" ", List.of()))))
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto(" ", List.of("https://mr.example/0")))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Укажите релиз и ссылки на MR"));
+                .andExpect(jsonPath("$.detail").value("Укажите релиз"));
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto("release-1", List.of()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Укажите ссылки на коммиты/MR"));
         // Перепрыгивание статусов: повторная передача из «Возвращён» (assigned == dev) — 409
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))
@@ -308,6 +316,9 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(
                                 new SubmitReviewDto("release-1", List.of("https://mr.example/0")))))
                 .andExpect(status().isOk());
+        // Из «Исправлен» забрать тикет обратно нельзя — только после возврата тестировщиком
+        mockMvc.perform(post("/tickets/" + ticketId + "/take").header("Authorization", bearer(devToken)))
+                .andExpect(status().isConflict());
         mockMvc.perform(post("/tickets/" + ticketId + "/reopen")
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -395,19 +406,21 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void deadlineAndPriorityByTeamLeadOnly() throws Exception {
-        // Тестировщик не назначает дедлайн и приоритет (матрица: тимлид)
+    void deadlineByTeamLeadOrAuthorTesterPriorityByTeamLeadOnly() throws Exception {
+        // Автор-тестировщик назначает срок, но не меняет приоритет
         mockMvc.perform(post("/tickets/" + ticketId + "/deadline")
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new DeadlineDto(null))))
-                .andExpect(status().isForbidden());
+                        .content(objectMapper.writeValueAsString(
+                                new DeadlineDto(java.time.LocalDateTime.parse("2026-11-30T18:00:00")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deadline").value("2026-11-30T18:00:00"));
         mockMvc.perform(post("/tickets/" + ticketId + "/priority")
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new PriorityDto(TicketPriority.HIGH))))
                 .andExpect(status().isForbidden());
-        // Тимлид назначает оба
+        // Тимлид назначает и срок, и приоритет
         mockMvc.perform(post("/tickets/" + ticketId + "/deadline")
                         .header("Authorization", bearer(leadToken))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -481,7 +494,7 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
         MvcResult result = mockMvc.perform(post("/projects/" + projectId + "/members")
                         .header("Authorization", bearer(leadToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname, Set.of(role)))))
+                        .content(objectMapper.writeValueAsString(new AddMemberDto(nickname + "@test.local", Set.of(role)))))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();
