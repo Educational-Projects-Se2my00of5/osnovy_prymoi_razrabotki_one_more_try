@@ -53,5 +53,5 @@
 
 ## Окружения
 
-- **dev** — БД в Docker, backend и frontend локально с hot reload; профиль Spring `dev`.
-- **prod** — полный стек в Docker Compose на Linux VPS; профиль Spring `prod`; секреты через env-переменные (`.env`, шаблон — `.env.example`). Никаких секретов в коде и в git.
+- **dev** — БД в Docker, backend и frontend локально с hot reload; профильных `application-*.yml` нет.
+- **prod** — полный стек в Docker Compose на Linux VPS; отличия от dev — только env-переменные (`SPRING_PROFILES_ACTIVE` задаётся, но отдельных профильных файлов нет); секреты через env-переменные (`.env`, шаблон — `.env.example`). Никаких секретов в коде и в git.
