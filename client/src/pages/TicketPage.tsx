@@ -206,7 +206,10 @@ export function TicketPage() {
       <Link to={`/projects/${project.id}/tickets`} className="back-link">
         ← Назад к тикетам
       </Link>
-      <h1 className="page-title">{ticket.title}</h1>
+      <h1 className="page-title ticket-title">
+        <span className="ticket-number">#{ticket.number}</span>
+        {ticket.title}
+      </h1>
 
       <div className="ticket-layout">
         <div className="card ticket-main">

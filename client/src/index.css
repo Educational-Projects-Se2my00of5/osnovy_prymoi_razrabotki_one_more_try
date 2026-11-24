@@ -613,6 +613,11 @@ body {
   font-weight: 700;
 }
 
+/* Номер тикета в заголовке карточки — как в реестре тикетов */
+.ticket-title .ticket-number {
+  margin-right: 8px;
+}
+
 .ticket-row-title {
   font-size: 15px;
   font-weight: 700;
