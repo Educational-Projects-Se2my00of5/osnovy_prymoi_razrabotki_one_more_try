@@ -30,6 +30,7 @@ import {
   toDateInputValue,
   VERDICT_LABELS,
 } from '../utils/display';
+import { attachmentLoadingHtml, attachmentViewerHtml } from '../utils/attachmentViewer';
 import { errorMessage } from '../utils/errors';
 
 type TicketModal = 'submit' | 'reopen' | 'close' | 'edit' | 'delete' | 'assign' | 'priority' | 'deadline' | null;
@@ -125,24 +126,41 @@ export function TicketPage() {
     }
   };
 
-  /** Вложения закрыты JWT: скачиваем через fetch; изображения открываем в новой вкладке. */
+  /** Вложения закрыты JWT: скачиваем через fetch. Изображения показываем на белом фоне. */
   const handleDownload = async (attachment: AttachmentDto) => {
     const isImage = isImageAttachment(attachment.fileName);
-    // Вкладку открываем сразу по клику, иначе браузер заблокирует всплывающее окно
-    const imageTab = isImage ? window.open('', '_blank') : null;
+    // Вкладку открываем сразу по клику, иначе браузер заблокирует всплывающее окно.
+    // Белая заглушка нужна, чтобы в тёмной теме не мелькала чёрная about:blank.
+    const loadingUrl = isImage
+      ? URL.createObjectURL(new Blob([attachmentLoadingHtml(attachment.fileName)], { type: 'text/html' }))
+      : null;
+    const imageTab = loadingUrl ? window.open(loadingUrl, '_blank') : null;
+    if (loadingUrl && !imageTab) {
+      URL.revokeObjectURL(loadingUrl);
+    }
     setAttachmentError(null);
     setDownloadingId(attachment.id);
     try {
       const blob = await downloadAttachment(attachment.fileUrl);
       const objectUrl = URL.createObjectURL(blob);
       if (isImage) {
+        // Своя HTML-страница вместо blob-изображения: белый фон и понятная ошибка.
+        const viewerUrl = URL.createObjectURL(
+          new Blob([attachmentViewerHtml(attachment.fileName, objectUrl)], { type: 'text/html' }),
+        );
         if (imageTab) {
           imageTab.opener = null;
-          imageTab.location.href = objectUrl;
+          imageTab.location.replace(viewerUrl);
         } else {
-          window.open(objectUrl, '_blank', 'noopener,noreferrer');
+          window.open(viewerUrl, '_blank', 'noopener,noreferrer');
         }
-        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 300_000);
+        window.setTimeout(() => {
+          URL.revokeObjectURL(viewerUrl);
+          URL.revokeObjectURL(objectUrl);
+          if (loadingUrl) {
+            URL.revokeObjectURL(loadingUrl);
+          }
+        }, 300_000);
         return;
       }
       const link = document.createElement('a');
@@ -153,6 +171,9 @@ export function TicketPage() {
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     } catch (err) {
       imageTab?.close();
+      if (loadingUrl) {
+        URL.revokeObjectURL(loadingUrl);
+      }
       setAttachmentError(errorMessage(err, 'Не удалось скачать файл'));
     } finally {
       setDownloadingId(null);

@@ -53,15 +53,35 @@ test('сценарий 3: тикет и вложения', async ({ page, api })
     await expect(chip).toBeVisible();
     await expect(chip).toContainText(/\(\d+ (Б|КБ|МБ)\)/);
 
-    // 4. Изображение открывается в новой вкладке с blob:-URL, а не скачивается.
+    // 4. Изображение открывается в новой вкладке с blob:-URL на белом фоне, а не скачивается.
     const [imagePage] = await Promise.all([
       page.context().waitForEvent('page'),
       chip.click(),
     ]);
     await expect.poll(() => imagePage.url()).toMatch(/^blob:/);
+    await expect(imagePage.getByRole('img', { name: pngName })).toBeVisible();
+    await expect(imagePage.getByRole('link', { name: 'Скачать' })).toBeVisible();
+    await expect
+      .poll(() => imagePage.evaluate(() => getComputedStyle(document.body).backgroundColor))
+      .toBe('rgb(255, 255, 255)');
     await imagePage.close();
 
-    // 5. Файл больше 5 МБ отклоняется клиентом: ошибка, файла в списке нет, тикет цел.
+    // 5. Битое изображение: вкладка показывает сообщение и ссылку на скачивание, а не чёрный экран.
+    const brokenName = `broken-${suffix}.png`;
+    const brokenPath = join(tempDir, brokenName);
+    await writeFile(brokenPath, Buffer.from('not a png'));
+    await page.locator('input[type=file]').setInputFiles(brokenPath);
+    const brokenChip = page.getByRole('link', { name: new RegExp(brokenName) });
+    await expect(brokenChip).toBeVisible();
+    const [brokenPage] = await Promise.all([
+      page.context().waitForEvent('page'),
+      brokenChip.click(),
+    ]);
+    await expect(brokenPage.getByText('Не удалось показать изображение.')).toBeVisible();
+    await expect(brokenPage.getByRole('link', { name: 'Скачать' })).toBeVisible();
+    await brokenPage.close();
+
+    // 6. Файл больше 5 МБ отклоняется клиентом: ошибка, файла в списке нет, тикет цел.
     const bigName = `too-big-${suffix}.png`;
     const bigPath = join(tempDir, bigName);
     await writeFile(bigPath, Buffer.alloc(6 * 1024 * 1024, 0x42));
