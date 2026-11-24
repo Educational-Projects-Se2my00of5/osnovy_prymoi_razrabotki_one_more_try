@@ -31,6 +31,9 @@ client/.vite/
 postgres-data/
 pgdata/
 
+# Локальные артефакты сверки с макетами (docs/04_сверка-с-макетами.md)
+.review/
+
 # Logs
 *.log
 logs/
