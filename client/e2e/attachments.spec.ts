@@ -1,14 +1,15 @@
 import { Buffer } from 'node:buffer';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, openProjectSection, signInAs, test } from './fixtures';
 
-/** PNG 1×1 — минимальное изображение для проверки загрузки и просмотра. */
-const PIXEL_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64',
-);
+/**
+ * Настоящий PNG из макета: на 1×1 пикселе просмотрщик выглядел пустой белой
+ * страницей, и глазами нельзя было убедиться, что вложение открылось.
+ */
+const SAMPLE_IMAGE_PATH = fileURLToPath(new URL('./fixtures/sample-image.png', import.meta.url));
 
 test('сценарий 3: тикет и вложения', async ({ page, api }) => {
   const lead = await api.register('lead');
@@ -21,9 +22,7 @@ test('сценарий 3: тикет и вложения', async ({ page, api })
 
   // Временная папка: файлы для загрузки не попадают в репозиторий.
   const tempDir = await mkdtemp(join(tmpdir(), 'bugtracker-e2e-'));
-  const pngName = `pixel-${suffix}.png`;
-  const pngPath = join(tempDir, pngName);
-  await writeFile(pngPath, PIXEL_PNG);
+  const pngName = basename(SAMPLE_IMAGE_PATH);
 
   try {
     await signInAs(page, tester);
@@ -48,7 +47,7 @@ test('сценарий 3: тикет и вложения', async ({ page, api })
     await expect(page.getByText('до 5 МБ на файл')).toBeVisible();
 
     // 3. Загрузка PNG через скрытый input внутри label.
-    await page.locator('input[type=file]').setInputFiles(pngPath);
+    await page.locator('input[type=file]').setInputFiles(SAMPLE_IMAGE_PATH);
     const chip = page.getByRole('link', { name: new RegExp(pngName) });
     await expect(chip).toBeVisible();
     await expect(chip).toContainText(/\(\d+ (Б|КБ|МБ)\)/);
@@ -59,7 +58,12 @@ test('сценарий 3: тикет и вложения', async ({ page, api })
       chip.click(),
     ]);
     await expect.poll(() => imagePage.url()).toMatch(/^blob:/);
-    await expect(imagePage.getByRole('img', { name: pngName })).toBeVisible();
+    const viewerImage = imagePage.getByRole('img', { name: pngName });
+    await expect(viewerImage).toBeVisible();
+    // Видно именно картинку: у неё реальные размеры, а не 1×1 пиксель.
+    await expect
+      .poll(() => viewerImage.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(100);
     await expect(imagePage.getByRole('link', { name: 'Скачать' })).toBeVisible();
     await expect
       .poll(() => imagePage.evaluate(() => getComputedStyle(document.body).backgroundColor))
