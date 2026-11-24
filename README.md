@@ -57,7 +57,15 @@ cd server && ./gradlew test
 
 # Полный стек одной командой (клиент + API + БД)
 docker compose up --build -d
+
+# E2E-тесты Playwright на изолированном стенде (Windows cmd)
+e2e.cmd
 ```
+
+E2E-стенд описан в `docker-compose.e2e.yml`: клиент на http://localhost:15173,
+API на http://localhost:18080/api, отдельная PostgreSQL на localhost:55432.
+Скрипт `e2e.cmd` сам собирает стенд, запускает тесты и удаляет контейнеры
+вместе с тестовой БД; отчёт — в `client/playwright-report/`.
 
 Тестовый контур — минимальный по правилам проекта: smoke-проверки API
 (регистрация/вход, CRUD проекта, участников и тикета, матрица прав 401/403)
