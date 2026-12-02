@@ -26,7 +26,7 @@ prompts/   — промты для ИИ-ассистента (выполняют
 
 ## Запуск
 
-### Полный стек в Docker (проверка и деплой на VPS)
+### Полный стек в Docker (локально)
 
 ```bash
 cp .env.example .env      # один раз: задай POSTGRES_PASSWORD и APP_JWT_SECRET
@@ -48,6 +48,59 @@ cd client && npm install && npm run dev           # frontend: http://localhost:5
 Порты публикации задаются в `.env`: `APP_PORT` (по умолчанию 80) и `SERVER_PORT` (по умолчанию 8080). Если порт занят, поменяй значение и открывай клиент по нему (например, `APP_PORT=8081` → http://localhost:8081).
 
 Вложения хранятся в локальной папке сервера (`app.file-storage.dir`, по умолчанию `./data/files`). В полном стеке она вынесена в volume `server_data` (монтируется в `/app/data`), поэтому файлы переживают пересоздание контейнера `server`.
+
+## Развёртывание (VPS)
+
+Прод — один сервер: Ubuntu 26.04 LTS, 1 vCPU / 1 ГБ RAM, 2 ГБ swap, IP `46.173.214.143`. Домена нет, поэтому сайт открывается по HTTP: **http://46.173.214.143/**.
+
+Стек живёт в `/opt/bugtracker` и поднят через `docker compose` из корневого `docker-compose.yml`:
+
+| Сервис | Порт | Доступ снаружи |
+|---|---|---|
+| `client` (nginx + статика) | 80 | да |
+| `server` (Spring Boot) | 8080 | нет, только `127.0.0.1` |
+| `db` (PostgreSQL 16) | 5432 | нет, только `127.0.0.1` |
+
+Что настроено на сервере:
+
+- вход по SSH-ключу под `root`, вход по паролю отключён (`PermitRootLogin prohibit-password`);
+- UFW: входящие запрещены, открыты 22/80/443; `fail2ban` следит за sshd;
+- автоматические обновления пакетов (`unattended-upgrades`), часовой пояс `Asia/Tomsk`;
+- Docker 29 + Compose 2.40, логи контейнеров ограничены 10 МБ × 3 файла;
+- секреты (пароль PostgreSQL, `APP_JWT_SECRET`) — в `/opt/bugtracker/.env` с правами `600`, в git не попадают;
+- доступ к репозиторию — deploy key сервера с правами read-only, персональные токены не используются.
+
+### Обновление
+
+Код на сервере — обычный git-клон ветки `main`. Порядок: запушить изменения в `main`, затем на сервере выполнить
+
+```bash
+ssh root@46.173.214.143     # или алиас bugtracker-vps из ~/.ssh/config
+/root/update.sh
+```
+
+Скрипт делает `git pull --ff-only`, пересобирает образы, пересоздаёт `client` и `server` (БД не трогает), удаляет старые образы и печатает статус контейнеров. API после перезапуска поднимается около 40 секунд — это нормально для 1 vCPU.
+
+Проверка после обновления:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://46.173.214.143/          # 200
+curl -s -o /dev/null -w '%{http_code}\n' http://46.173.214.143/api/projects  # 401
+```
+
+### Резервная копия
+
+Данные лежат в docker-томах `bugtracker_pgdata` (БД) и `bugtracker_server_data` (вложения).
+
+```bash
+# дамп БД
+ssh root@46.173.214.143 'cd /opt/bugtracker && docker compose exec -T db pg_dump -U bugtracker bugtracker' > backup.sql
+
+# архив вложений
+ssh root@46.173.214.143 'cd /opt/bugtracker && docker compose exec -T server tar -czf - -C /app/data .' > files.tar.gz
+```
+
+Восстановление БД: `cat backup.sql | ssh root@46.173.214.143 'cd /opt/bugtracker && docker compose exec -T db psql -U bugtracker bugtracker'`.
 
 ## Проверка
 
@@ -71,6 +124,9 @@ http://localhost:9323 — тесты запускаются вручную, с �
 порты 5173/8080 не мешают; отчёт — в `client/playwright-report/`. Остановить и
 удалить тестовую БД: `docker compose -f docker-compose.e2e.yml down -v`.
 Остальные команды — в [client/README.md](client/README.md#e2e-тесты).
+
+> Если Windows зарезервировал порты стенда, перезапусти службу NAT, чтобы освободить диапазон:
+> `net stop winnat`, затем `net start winnat`.
 
 Тестовый контур — минимальный по правилам проекта: smoke-проверки API
 (регистрация/вход, CRUD проекта, участников и тикета, матрица прав 401/403)
