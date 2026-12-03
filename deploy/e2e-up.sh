@@ -6,8 +6,20 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# Свежий код перед сборкой. После pull перезапускаем скрипт: bash читает файл
+# по мере выполнения, и обновлённый на диске скрипт иначе может выполниться частично.
+if [ "${E2E_ALREADY_PULLED:-0}" != "1" ] && [ -d .git ]; then
+  echo "Обновляю код из origin/main..."
+  if ! git pull --ff-only; then
+    echo "Не удалось обновить код: есть локальные изменения или нет доступа к git." >&2
+    exit 1
+  fi
+  E2E_ALREADY_PULLED=1 exec "$0" "$@"
+fi
+
 MARKER=/tmp/bugtracker-e2e.prod-stopped
 KEEP_PROD=0
+PUBLIC_HOST=${E2E_PUBLIC_HOST:-46.173.214.143}
 
 for arg in "$@"; do
   case "$arg" in
@@ -30,6 +42,15 @@ compose() {
 
 # Каталоги нужны как точки монтирования и должны существовать до up.
 mkdir -p client/test-results client/playwright-report
+
+# Порты стенда открываем наружу (идемпотентно; локально ufw обычно нет).
+open_port() {
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
+    ufw allow "$1/tcp" >/dev/null 2>&1 || true
+  fi
+}
+open_port 15173
+open_port 9323
 
 avail=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)
 echo "Доступно RAM: ${avail} МБ"
@@ -67,12 +88,11 @@ fi
 
 echo
 echo "E2E-стенд запущен:"
-echo "  UI Mode:  http://127.0.0.1:9323"
-echo "  клиент:   http://127.0.0.1:15173"
-echo "  API:      http://127.0.0.1:18080/api"
+echo "  UI Mode:  http://${PUBLIC_HOST}:9323"
+echo "  клиент:   http://${PUBLIC_HOST}:15173"
+echo "  API:      http://127.0.0.1:18080/api (внутри сервера)"
 echo
-echo "Порты наружу закрыты UFW. Проброс на свою машину:"
-echo "  ssh -N -L 9323:127.0.0.1:9323 -L 15173:127.0.0.1:15173 root@46.173.214.143"
-echo "затем открой http://localhost:9323"
+echo "Порты 15173 и 9323 открыты в UFW. UI Mode без авторизации —"
+echo "не оставляй стенд запущенным надолго."
 echo
 echo "Остановить и почистить: deploy/e2e-down.sh"
