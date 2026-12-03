@@ -88,11 +88,14 @@ fi
 
 echo
 echo "E2E-стенд запущен:"
-echo "  UI Mode:  http://${PUBLIC_HOST}:9323"
 echo "  клиент:   http://${PUBLIC_HOST}:15173"
+echo "  UI Mode:  http://localhost:9323 (через SSH-туннель)"
 echo "  API:      http://127.0.0.1:18080/api (внутри сервера)"
 echo
-echo "Порты 15173 и 9323 открыты в UFW. UI Mode без авторизации —"
-echo "не оставляй стенд запущенным надолго."
+echo "UI Mode не открывается по http://${PUBLIC_HOST}:9323: Playwright требует"
+echo "secure context (HTTPS или localhost) для service worker. Туннель:"
+echo "  ssh -N -L 9323:127.0.0.1:9323 root@${PUBLIC_HOST}"
+echo "затем открой http://localhost:9323"
 echo
+echo "UI Mode без авторизации — не оставляй стенд запущенным надолго."
 echo "Остановить и почистить: deploy/e2e-down.sh"
