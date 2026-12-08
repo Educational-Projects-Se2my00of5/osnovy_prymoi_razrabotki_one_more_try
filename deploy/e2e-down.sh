@@ -14,6 +14,17 @@ compose() {
 echo "Останавливаю E2E-стенд и удаляю его тома (БД и вложения)..."
 compose down -v --remove-orphans
 
+# Убираем открытые e2e-up.sh порты, чтобы не оставлять лишнюю поверхность атаки.
+close_port() {
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
+    ufw delete allow "$1/tcp" >/dev/null 2>&1 || true
+  fi
+}
+
+echo "Закрываю порты E2E в UFW..."
+close_port 15173
+close_port 9323
+
 echo "Удаляю образы E2E-стенда..."
 if docker images --format '{{.Repository}}' | grep -q '^bugtracker-e2e-'; then
   docker images --format '{{.Repository}}:{{.Tag}}' \

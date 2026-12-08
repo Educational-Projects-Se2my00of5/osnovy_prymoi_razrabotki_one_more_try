@@ -128,12 +128,14 @@ ssh -N -L 9323:127.0.0.1:9323 root@46.173.214.143
 # затем открой http://localhost:9323
 ```
 
-Порты `15173` и `9323` открыты в UFW, но UI Mode по `http://IP` всё равно не заработает: Playwright требует полноценный secure context — и service worker, и `crypto.subtle`. Настройки вроде `devtools.serviceWorkers.testing.enabled` в Firefox включают только service worker, а `crypto.subtle` на `http://` остаётся `undefined`, и тесты падают с `crypto.subtle is undefined`. Поэтому нужен `localhost` (туннель выше) либо локальный запуск Playwright против стенда:
+`e2e-up.sh` открывает порты `15173` и `9323` в UFW, а `e2e-down.sh` закрывает их обратно. Но UI Mode по `http://IP` всё равно не заработает: Playwright требует полноценный secure context — и service worker, и `crypto.subtle`. Настройки вроде `devtools.serviceWorkers.testing.enabled` в Firefox включают только service worker, а `crypto.subtle` на `http://` остаётся `undefined`, и тесты падают с `crypto.subtle is undefined`. Поэтому нужен `localhost` (туннель выше) либо локальный запуск Playwright против стенда:
 
 ```bash
 cd client
 E2E_BASE_URL=http://46.173.214.143:15173 npx playwright test --ui
-``` UI Mode работает без авторизации: любой, кто знает адрес, может запускать тесты и видеть тестовую БД, поэтому стенд не стоит держать включённым постоянно. `e2e-down.sh` удаляет тома тестовой БД и вложений, образы `bugtracker-e2e-*`, кэш сборки и каталоги отчётов, затем снова запускает прод-контейнеры.
+```
+
+UI Mode работает без авторизации: любой, кто знает адрес, может запускать тесты и видеть тестовую БД, поэтому стенд не стоит держать включённым постоянно. `e2e-down.sh` удаляет тома тестовой БД и вложений, образы `bugtracker-e2e-*`, кэш сборки и каталоги отчётов, закрывает порты в UFW, затем снова запускает прод-контейнеры.
 
 ## Проверка
 
