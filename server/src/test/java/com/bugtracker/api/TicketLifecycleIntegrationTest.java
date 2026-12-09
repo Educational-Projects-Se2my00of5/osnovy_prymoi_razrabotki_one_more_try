@@ -433,13 +433,15 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(new PriorityDto(TicketPriority.HIGH))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.priority").value(TicketPriority.HIGH.name()));
-        // Редактирование автором не меняет приоритет (поля в UpdateTicketDto нет) — остаётся HIGH
+        // Отдельное действие /priority по-прежнему только для тимлида,
+        // но в редактировании автор-тестировщик может поменять приоритет вместе с полями
         mockMvc.perform(put("/tickets/" + ticketId)
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new UpdateTicketDto("Новое название", "описание"))))
+                        .content(objectMapper.writeValueAsString(
+                                new UpdateTicketDto("Новое название", "описание", TicketPriority.LOW))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.priority").value(TicketPriority.HIGH.name()));
+                .andExpect(jsonPath("$.priority").value(TicketPriority.LOW.name()));
     }
 
     @Test
@@ -450,7 +452,7 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(put("/tickets/" + ticketId)
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new UpdateTicketDto("Поздно", "нет"))))
+                        .content(objectMapper.writeValueAsString(new UpdateTicketDto("Поздно", "нет", TicketPriority.HIGH))))
                 .andExpect(status().isConflict());
         // Назначение ответственного и приоритет на закрытом тикете запрещены
         mockMvc.perform(post("/tickets/" + ticketId + "/assign")

@@ -128,7 +128,7 @@ class ApiSmokeIntegrationTest extends AbstractIntegrationTest {
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new UpdateTicketDto("Smoke-баг 2", "Шаги обновлены"))))
+                                new UpdateTicketDto("Smoke-баг 2", "Шаги обновлены", TicketPriority.HIGH))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Smoke-баг 2"));
 

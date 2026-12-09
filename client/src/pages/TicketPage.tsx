@@ -449,8 +449,8 @@ export function TicketPage() {
         <EditTicketModal
           ticket={ticket}
           onClose={() => setModal(null)}
-          onSubmit={async (title, description) => {
-            await updateTicket(ticket.id, { title, description });
+          onSubmit={async (title, description, priority) => {
+            await updateTicket(ticket.id, { title, description, priority });
             await refresh();
           }}
         />
@@ -671,13 +671,14 @@ function CommentModal({ title, submitLabel, onClose, onSubmit }: CommentModalPro
 
 interface EditTicketModalProps extends ModalShellProps {
   ticket: TicketDto;
-  onSubmit: (title: string, description: string) => Promise<void>;
+  onSubmit: (title: string, description: string, priority: TicketPriority) => Promise<void>;
 }
 
-/** Редактирование (сценарий 7): название и описание, приоритет меняет тимлид отдельно. */
+/** Редактирование (сценарий 7): название, описание и приоритет. */
 function EditTicketModal({ ticket, onClose, onSubmit }: EditTicketModalProps) {
   const [title, setTitle] = useState(ticket.title);
   const [description, setDescription] = useState(ticket.description);
+  const [priority, setPriority] = useState<TicketPriority>(ticket.priority);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -690,7 +691,7 @@ function EditTicketModal({ ticket, onClose, onSubmit }: EditTicketModalProps) {
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit(title.trim(), description.trim());
+      await onSubmit(title.trim(), description.trim(), priority);
       onClose();
     } catch (err) {
       setError(errorMessage(err, 'Не удалось сохранить тикет'));
@@ -737,6 +738,20 @@ function EditTicketModal({ ticket, onClose, onSubmit }: EditTicketModalProps) {
             value={description}
             onChange={(event) => setDescription(event.target.value)}
           />
+        </label>
+        <label className="field">
+          <span className="field-label">Приоритет</span>
+          <select
+            className="field-input"
+            value={priority}
+            onChange={(event) => setPriority(event.target.value as TicketPriority)}
+          >
+            {PRIORITY_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {PRIORITY_LABELS[option]}
+              </option>
+            ))}
+          </select>
         </label>
         {error && <p className="form-error">{error}</p>}
       </form>
