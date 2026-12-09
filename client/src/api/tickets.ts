@@ -28,8 +28,11 @@ export function createTicket(
   return request<TicketDto>(`/projects/${projectId}/tickets`, { method: 'POST', body: dto });
 }
 
-/** Редактирование тикета (сценарий 7): title и description, статус не меняется. */
-export function updateTicket(ticketId: Uuid, dto: { title: string; description: string }): Promise<TicketDto> {
+/** Редактирование тикета (сценарий 7): title, description и priority; статус не меняется. */
+export function updateTicket(
+  ticketId: Uuid,
+  dto: { title: string; description: string; priority: TicketPriority },
+): Promise<TicketDto> {
   return request<TicketDto>(`/tickets/${ticketId}`, { method: 'PUT', body: dto });
 }
 

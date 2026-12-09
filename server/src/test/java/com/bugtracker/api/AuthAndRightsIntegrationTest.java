@@ -232,7 +232,7 @@ class AuthAndRightsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void onlyAuthorTesterEditsTicket() throws Exception {
-        UpdateTicketDto update = new UpdateTicketDto("Updated", "updated desc");
+        UpdateTicketDto update = new UpdateTicketDto("Updated", "updated desc", TicketPriority.MEDIUM);
         // автор-тестировщик — ок
         mockMvc.perform(put("/tickets/" + ticketId)
                         .header("Authorization", bearer(testerToken))

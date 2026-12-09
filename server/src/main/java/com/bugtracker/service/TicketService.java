@@ -142,6 +142,8 @@ public class TicketService {
         }
         ticket.setTitle(dto.title());
         ticket.setDescription(dto.description());
+        // Автор-тестировщик может изменить приоритет вместе с остальными полями
+        ticket.setPriority(dto.priority());
         return ticketMapper.toDto(ticketRepository.save(ticket),
                 attachmentRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId),
                 fixRecordRepository.findByTicket_IdOrderByCreatedAtAsc(ticketId));
