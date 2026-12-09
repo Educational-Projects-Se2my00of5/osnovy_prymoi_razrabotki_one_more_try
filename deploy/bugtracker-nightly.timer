@@ -1,0 +1,9 @@
+[Unit]
+Description=Ежедневное обслуживание Bug Tracker в 04:00
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

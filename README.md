@@ -68,7 +68,49 @@ cd client && npm install && npm run dev           # frontend: http://localhost:5
 - автоматические обновления пакетов (`unattended-upgrades`), часовой пояс `Asia/Tomsk`;
 - Docker 29 + Compose 2.40, логи контейнеров ограничены 10 МБ × 3 файла;
 - секреты (пароль PostgreSQL, `APP_JWT_SECRET`) — в `/opt/bugtracker/.env` с правами `600`, в git не попадают;
-- доступ к репозиторию — deploy key сервера с правами read-only, персональные токены не используются.
+- доступ к репозиторию — deploy key сервера с правами read-only, персональные токены не используются;
+- память и диск настроены под 1 ГБ RAM и HDD, бэкенд перезапускается ночью — см. ниже.
+
+### Память и медленный диск
+
+JVM + Docker + PostgreSQL занимают почти всю гигабайтную память. Под давлением ядро
+вытесняло страницы JVM в swap на HDD, а случайное чтение 4 КБ там стоит ~100 мс:
+первые запросы после простоя висели десятками секунд, и nginx отдавал 504.
+
+Что применено на сервере:
+
+- [`deploy/vps-tuning.sh`](deploy/vps-tuning.sh) — `vm.swappiness=1` (не вытеснять память JVM
+  в swap, пока есть файловый кэш) и `read_ahead_kb=256` вместо 8 МБ (readahead на таком
+  диске только засоряет page cache при загрузке классов);
+- [`deploy/docker-compose.override.yml`](deploy/docker-compose.override.yml) — лимиты JVM
+  (`-Xmx256m`, SerialGC, потолки Metaspace, код-кэша и direct-памяти). Копируется в
+  `/opt/bugtracker/` и подхватывается автоматически, образ пересобирать не нужно.
+
+Кэш страниц и кэш сборки Docker **не чистим**: первый даёт быстрый отклик, второй
+экономит 10+ минут при следующей сборке.
+
+### Ночное обслуживание
+
+Каждый день в 04:00 (Asia/Tomsk) systemd-таймер запускает
+[`deploy/nightly-maintenance.sh`](deploy/nightly-maintenance.sh): перезапускает только
+`server`, ждёт готовности, логинится служебным аккаунтом и запрашивает список проектов
+(прогрев Hibernate/JDBC), затем удаляет висячие образы и ужимает журнал systemd.
+Лог — `/var/log/bugtracker-maintenance.log`. Пакет `cron` на сервере не установлен,
+поэтому используется таймер systemd.
+
+Установка (один раз):
+
+```bash
+install -m 755 deploy/nightly-maintenance.sh /usr/local/sbin/bugtracker-nightly
+install -m 644 deploy/bugtracker-nightly.service deploy/bugtracker-nightly.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now bugtracker-nightly.timer
+
+systemctl list-timers bugtracker-nightly.timer   # проверить следующее срабатывание
+```
+
+Служебный аккаунт `warmup@bugtracker.local` создаётся один раз через `POST /api/auth/register`,
+пароль хранится в `/etc/bugtracker-warmup` с правами `600`.
 
 ### Обновление
 
@@ -79,7 +121,7 @@ ssh root@46.173.214.143     # или алиас bugtracker-vps из ~/.ssh/confi
 /root/update.sh
 ```
 
-Скрипт делает `git pull --ff-only`, пересобирает образы, пересоздаёт `client` и `server` (БД не трогает), удаляет старые образы и печатает статус контейнеров. API после перезапуска поднимается около 40 секунд — это нормально для 1 vCPU.
+Скрипт делает `git pull --ff-only`, пересобирает образы, пересоздаёт `client` и `server` (БД не трогает), удаляет старые образы и печатает статус контейнеров. API после перезапуска поднимается за 1–3 минуты — это нормально для 1 vCPU и медленного диска.
 
 Проверка после обновления:
 

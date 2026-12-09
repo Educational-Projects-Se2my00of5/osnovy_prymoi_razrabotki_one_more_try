@@ -1,0 +1,17 @@
+# Прод-настройки под VPS 1 vCPU / 1 ГБ RAM.
+# Кладётся рядом с docker-compose.yml (в /opt/bugtracker) и подхватывается автоматически.
+# Образ пересобирать не нужно: docker compose up -d server
+services:
+  server:
+    environment:
+      # Лимиты JVM: куча не растёт бесконтрольно, GC и служебные потоки — по одному CPU.
+      JAVA_TOOL_OPTIONS: >-
+        -Xms64m
+        -Xmx256m
+        -XX:MaxMetaspaceSize=192m
+        -XX:ReservedCodeCacheSize=128m
+        -XX:MaxDirectMemorySize=64m
+        -Xss768k
+        -XX:+UseSerialGC
+        -XX:ActiveProcessorCount=1
+        -XX:+ExitOnOutOfMemoryError
