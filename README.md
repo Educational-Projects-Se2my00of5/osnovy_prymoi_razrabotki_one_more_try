@@ -91,21 +91,22 @@ JVM + Docker + PostgreSQL занимают почти всю гигабайтн�
 
 ### Ночное обслуживание
 
-Каждый день в 04:00 (Asia/Tomsk) cron запускает
+Каждый день в 04:00 (Asia/Tomsk) systemd-таймер запускает
 [`deploy/nightly-maintenance.sh`](deploy/nightly-maintenance.sh): перезапускает только
 `server`, ждёт готовности, логинится служебным аккаунтом и запрашивает список проектов
 (прогрев Hibernate/JDBC), затем удаляет висячие образы и ужимает журнал systemd.
-Лог — `/var/log/bugtracker-maintenance.log`.
+Лог — `/var/log/bugtracker-maintenance.log`. Пакет `cron` на сервере не установлен,
+поэтому используется таймер systemd.
 
 Установка (один раз):
 
 ```bash
 install -m 755 deploy/nightly-maintenance.sh /usr/local/sbin/bugtracker-nightly
-cat > /etc/cron.d/bugtracker-maintenance <<'EOF'
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-0 4 * * * root /usr/local/sbin/bugtracker-nightly
-EOF
+install -m 644 deploy/bugtracker-nightly.service deploy/bugtracker-nightly.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now bugtracker-nightly.timer
+
+systemctl list-timers bugtracker-nightly.timer   # проверить следующее срабатывание
 ```
 
 Служебный аккаунт `warmup@bugtracker.local` создаётся один раз через `POST /api/auth/register`,
