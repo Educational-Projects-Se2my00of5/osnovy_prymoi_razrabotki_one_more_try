@@ -297,23 +297,31 @@ export function TicketPage() {
                       <span className="record-label">Разработчик -</span> {record.author.nickname}
                     </div>
                     <div className="record-row">
-                      <span className="record-label">Релиз:</span> {record.release}
+                      <span className="record-label">Релиз:</span> {record.release ?? '—'}
                     </div>
                     <div className="record-row">
                       <span className="record-label">Коммиты:</span>
-                      <div className="chips">
-                        {record.commitLinks.map((link) => (
-                          <a key={link} className="chip chip-link" href={link} target="_blank" rel="noreferrer">
-                            {link}
-                          </a>
-                        ))}
-                      </div>
+                      {record.commitLinks.length === 0 ? (
+                        <span>—</span>
+                      ) : (
+                        <div className="chips">
+                          {record.commitLinks.map((link) => (
+                            <a key={link} className="chip chip-link" href={link} target="_blank" rel="noreferrer">
+                              {link}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="record-row record-row-comment">
+                      <span className="record-label">Комментарий разработчика:</span>
+                      <span className="record-comment">{record.developerComment ?? '—'}</span>
                     </div>
                     <div className="record-row">
                       <span className="record-label">Тестировщик -</span> {record.tester?.nickname ?? '—'}
                     </div>
                     <div className="record-row record-row-comment">
-                      <span className="record-label">Комментарий:</span>
+                      <span className="record-label">Комментарий тестировщика:</span>
                       <span className="record-comment">{record.testerComment ?? '—'}</span>
                     </div>
                   </article>
@@ -417,8 +425,8 @@ export function TicketPage() {
         <SubmitReviewModal
           ticket={ticket}
           onClose={() => setModal(null)}
-          onSubmit={async (release, commitLinks) => {
-            await submitForReview(ticket.id, { release, commitLinks });
+          onSubmit={async (release, commitLinks, developerComment) => {
+            await submitForReview(ticket.id, { release, commitLinks, developerComment });
             await refresh();
           }}
         />
@@ -509,13 +517,18 @@ interface ModalShellProps {
 
 interface SubmitReviewModalProps extends ModalShellProps {
   ticket: TicketDto;
-  onSubmit: (release: string, commitLinks: string[]) => Promise<void>;
+  onSubmit: (
+    release: string | null,
+    commitLinks: string[],
+    developerComment: string | null,
+  ) => Promise<void>;
 }
 
-/** Передача на проверку (сценарий 10): релиз и хотя бы одна ссылка обязательны. */
+/** Передача на проверку (сценарий 10): все поля необязательны (решение №17). */
 function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps) {
   const [release, setRelease] = useState('');
   const [links, setLinks] = useState<string[]>(['']);
+  const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -526,14 +539,6 @@ function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const filledLinks = links.map((link) => link.trim()).filter(Boolean);
-    if (!release.trim()) {
-      setError('Укажите релиз');
-      return;
-    }
-    if (filledLinks.length === 0) {
-      setError('Укажите ссылки на коммиты/MR');
-      return;
-    }
     if (filledLinks.some((link) => !/^https?:\/\/\S+$/.test(link))) {
       setError('Ссылка должна начинаться с http:// или https://');
       return;
@@ -541,7 +546,7 @@ function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit(release.trim(), filledLinks);
+      await onSubmit(release.trim() || null, filledLinks, comment.trim() || null);
       onClose();
     } catch (err) {
       setError(errorMessage(err, 'Не удалось передать тикет на проверку'));
@@ -568,9 +573,9 @@ function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps
     >
       <form id="submit-review-form" className="modal-form" onSubmit={handleSubmit}>
         <label className="field">
-          <span className="field-label">Релиз *</span>
+          <span className="field-label">Релиз</span>
           <input
-            className={error && !release.trim() ? 'field-input field-input-invalid' : 'field-input'}
+            className="field-input"
             value={release}
             onChange={(event) => setRelease(event.target.value)}
             placeholder="например, v1.0.4"
@@ -578,11 +583,15 @@ function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps
           />
         </label>
         <div className="field">
-          <span className="field-label">Коммиты *</span>
+          <span className="field-label">Коммиты</span>
           {links.map((link, index) => (
             <div key={index} className="link-row">
               <input
-                className="field-input"
+                className={
+                  error === 'Ссылка должна начинаться с http:// или https://'
+                    ? 'field-input field-input-invalid'
+                    : 'field-input'
+                }
                 value={link}
                 onChange={(event) => updateLink(index, event.target.value)}
                 placeholder="https://gitlab.com/project/mr/48"
@@ -603,6 +612,16 @@ function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps
             +
           </button>
         </div>
+        <label className="field">
+          <span className="field-label">Комментарий</span>
+          <textarea
+            className="field-input field-textarea"
+            rows={3}
+            value={comment}
+            onChange={(event) => setComment(event.target.value)}
+            placeholder="Что сделано и на что обратить внимание при проверке…"
+          />
+        </label>
         {error && <p className="form-error">{error}</p>}
       </form>
     </Modal>

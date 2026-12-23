@@ -25,13 +25,14 @@ test('сценарий 5: полный жизненный цикл тикета'
   await expect(ticketSidebar(page).getByText('В работе', { exact: true })).toBeVisible();
   await expect(ticketSidebar(page).getByText(developer.user.nickname, { exact: true })).toBeVisible();
 
-  // 2. Передача на проверку: релиз и ссылка на MR обязательны.
+  // 2. Передача на проверку: все поля необязательны (решение №17).
   await page.getByRole('button', { name: 'Передать на проверку' }).click();
   const submitDialog = page.getByRole('dialog', {
     name: `Передача на проверку тикета #${ticket.number}`,
   });
-  await submitDialog.getByLabel('Релиз *').fill(release1);
+  await submitDialog.getByLabel('Релиз').fill(release1);
   await submitDialog.getByPlaceholder('https://gitlab.com/project/mr/48').fill(commitLink1);
+  await submitDialog.getByLabel('Комментарий').fill('Исправлено, проверьте форму');
   await submitDialog.getByRole('button', { name: 'Передать на проверку' }).click();
   await expect(submitDialog).toBeHidden();
 
@@ -40,6 +41,7 @@ test('сценарий 5: полный жизненный цикл тикета'
   const firstRecord = page.getByRole('article').filter({ hasText: 'Исправление № 1' });
   await expect(firstRecord.getByText('На проверке', { exact: true })).toBeVisible();
   await expect(firstRecord).toContainText(release1);
+  await expect(firstRecord).toContainText('Исправлено, проверьте форму');
   await expect(firstRecord.getByRole('link', { name: commitLink1 })).toHaveAttribute('href', commitLink1);
 
   // 3. Тестировщик возвращает тикет без комментария — запись отклонена.
@@ -68,7 +70,7 @@ test('сценарий 5: полный жизненный цикл тикета'
   const submitDialog2 = page.getByRole('dialog', {
     name: `Передача на проверку тикета #${ticket.number}`,
   });
-  await submitDialog2.getByLabel('Релиз *').fill(release2);
+  await submitDialog2.getByLabel('Релиз').fill(release2);
   await submitDialog2.getByPlaceholder('https://gitlab.com/project/mr/48').fill(commitLink2);
   await submitDialog2.getByRole('button', { name: 'Передать на проверку' }).click();
   await expect(submitDialog2).toBeHidden();

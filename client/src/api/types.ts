@@ -64,11 +64,12 @@ export interface AttachmentDto {
   createdAt: string;
 }
 
-/** Запись исправления: релиз, ссылки на коммиты/MR, вердикт тестировщика (FixRecordDto). */
+/** Запись исправления: релиз, ссылки на коммиты/MR, комментарий разработчика, вердикт и комментарий тестировщика. */
 export interface FixRecordDto {
   id: Uuid;
-  release: string;
+  release: string | null;
   commitLinks: string[];
+  developerComment: string | null;
   verdict: FixVerdict;
   testerComment: string | null;
   createdAt: string;

@@ -8,13 +8,14 @@ import java.util.UUID;
 
 /**
  * Запись исправления (класс FixRecord): релиз, ссылки на коммиты/MR,
- * вердикт тестировщика и его комментарий. Блок «Фиксация исправлений»
- * в карточке тикета (СП-2, шаг 13).
+ * комментарий разработчика, вердикт тестировщика и его комментарий.
+ * Блок «Фиксация исправлений» в карточке тикета (СП-2, шаг 13).
  */
 public record FixRecordDto(
         UUID id,
         String release,
         List<String> commitLinks,
+        String developerComment,
         FixVerdict verdict,
         String testerComment,
         LocalDateTime createdAt,

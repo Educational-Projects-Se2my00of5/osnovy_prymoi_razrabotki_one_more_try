@@ -154,7 +154,7 @@ class CriticalScenarioIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.status").value(TicketStatus.IN_PROGRESS.name()))
                 .andExpect(jsonPath("$.assigned.memberId").value(devMemberId));
 
-        // 7. Передача на проверку: 403 для чужих, 400 без релиза и ссылок
+        // 7. Передача на проверку: 403 для чужих; поля разработчика необязательны (решение №17)
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -167,31 +167,19 @@ class CriticalScenarioIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(
                                 new SubmitReviewDto("v1.0.0", List.of("https://gitlab.example/mr/1")))))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
-                        .header("Authorization", bearer(devToken))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(
-                                new SubmitReviewDto(" ", List.of("https://gitlab.example/mr/1")))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Укажите релиз"));
-        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
-                        .header("Authorization", bearer(devToken))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(
-                                new SubmitReviewDto("v1.0.0", List.of()))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Укажите ссылки на коммиты/MR"));
 
         MvcResult firstSubmit = mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new SubmitReviewDto("v1.0.0", List.of("https://gitlab.example/mr/1")))))
+                                new SubmitReviewDto("v1.0.0", List.of("https://gitlab.example/mr/1"),
+                                        "Комментарий разработчика"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(TicketStatus.RESOLVED.name()))
                 .andExpect(jsonPath("$.fixRecords.length()").value(1))
                 .andExpect(jsonPath("$.fixRecords[0].verdict").value(FixVerdict.PENDING.name()))
                 .andExpect(jsonPath("$.fixRecords[0].release").value("v1.0.0"))
+                .andExpect(jsonPath("$.fixRecords[0].developerComment").value("Комментарий разработчика"))
                 .andExpect(jsonPath("$.fixRecords[0].author.memberId").value(devMemberId))
                 .andExpect(jsonPath("$.fixRecords[0].tester").doesNotExist())
                 .andReturn();

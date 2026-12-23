@@ -47,8 +47,11 @@ export function takeToWork(ticketId: Uuid): Promise<TicketDto> {
   return request<TicketDto>(`/tickets/${ticketId}/take`, { method: 'POST' });
 }
 
-/** Передать на проверку (сценарий 10): релиз и ссылки на коммиты/MR обязательны. */
-export function submitForReview(ticketId: Uuid, dto: { release: string; commitLinks: string[] }): Promise<TicketDto> {
+/** Передать на проверку (сценарий 10): все поля необязательны (решение №17). */
+export function submitForReview(
+  ticketId: Uuid,
+  dto: { release: string | null; commitLinks: string[]; developerComment: string | null },
+): Promise<TicketDto> {
   return request<TicketDto>(`/tickets/${ticketId}/submit-review`, { method: 'POST', body: dto });
 }
 

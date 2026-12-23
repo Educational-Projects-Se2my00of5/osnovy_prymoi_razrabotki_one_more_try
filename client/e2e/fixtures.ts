@@ -145,12 +145,13 @@ export class ApiClient {
   async submitForReview(
     account: TestAccount,
     ticket: TestTicket,
-    release: string,
+    release: string | null,
     commitLinks: string[],
+    developerComment?: string,
   ): Promise<void> {
     const response = await this.request.post(`/api/tickets/${ticket.id}/submit-review`, {
       headers: bearer(account),
-      data: { release, commitLinks },
+      data: { release, commitLinks, developerComment: developerComment ?? null },
     });
     await this.expectStatus(response, 200, 'передача тикета на проверку');
   }
