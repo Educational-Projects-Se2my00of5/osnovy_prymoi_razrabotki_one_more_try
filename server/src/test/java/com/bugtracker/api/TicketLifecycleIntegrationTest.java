@@ -93,13 +93,14 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
         MvcResult submitted = mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(
-                                new SubmitReviewDto("release-1.0.1", List.of("https://mr.example/1")))))
+                        .content(objectMapper.writeValueAsString(new SubmitReviewDto(
+                                "release-1.0.1", List.of("https://mr.example/1"), "Проверьте форму"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(TicketStatus.RESOLVED.name()))
                 .andExpect(jsonPath("$.fixRecords.length()").value(1))
                 .andExpect(jsonPath("$.fixRecords[0].verdict").value(FixVerdict.PENDING.name()))
                 .andExpect(jsonPath("$.fixRecords[0].author.memberId").value(devMemberId))
+                .andExpect(jsonPath("$.fixRecords[0].developerComment").value("Проверьте форму"))
                 .andExpect(jsonPath("$.fixRecords[0].tester").doesNotExist())
                 .andReturn();
         JsonNode firstRecord = objectMapper.readTree(submitted.getResponse().getContentAsString())
@@ -169,7 +170,9 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
                         .header("Authorization", bearer(devToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new SubmitReviewDto("release-1.0.1", List.of("https://mr.example/101", "https://mr.example/102")))))
+                                new SubmitReviewDto("release-1.0.1",
+                                        List.of("https://mr.example/101", "https://mr.example/102"),
+                                        "Первая попытка"))))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/tickets/" + ticketId + "/reopen")
                         .header("Authorization", bearer(testerToken))
@@ -198,6 +201,7 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].release").value("release-1.0.1"))
                 .andExpect(jsonPath("$[0].commitLinks.length()").value(2))
                 .andExpect(jsonPath("$[0].commitLinks[0]").value("https://mr.example/101"))
+                .andExpect(jsonPath("$[0].developerComment").value("Первая попытка"))
                 .andExpect(jsonPath("$[0].verdict").value(FixVerdict.REJECTED.name()))
                 .andExpect(jsonPath("$[0].author.memberId").value(devMemberId))
                 .andExpect(jsonPath("$[0].tester.memberId").value(testerMemberId))
@@ -271,6 +275,30 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void submitForReviewAcceptsAllOptionalFieldsMissing() throws Exception {
+        mockMvc.perform(post("/tickets/" + ticketId + "/take").header("Authorization", bearer(devToken)))
+                .andExpect(status().isOk());
+        // Пустое тело {} — все поля разработчика необязательны (решение №17)
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(TicketStatus.RESOLVED.name()))
+                .andExpect(jsonPath("$.fixRecords.length()").value(1))
+                .andExpect(jsonPath("$.fixRecords[0].verdict").value(FixVerdict.PENDING.name()))
+                .andExpect(jsonPath("$.fixRecords[0].release").doesNotExist())
+                .andExpect(jsonPath("$.fixRecords[0].commitLinks.length()").value(0))
+                .andExpect(jsonPath("$.fixRecords[0].developerComment").doesNotExist());
+        mockMvc.perform(get("/tickets/" + ticketId + "/fix-records")
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].release").doesNotExist())
+                .andExpect(jsonPath("$[0].commitLinks.length()").value(0))
+                .andExpect(jsonPath("$[0].developerComment").doesNotExist());
+    }
+
+    @Test
     void submitForReviewViolations() throws Exception {
         // Только назначенный исполнитель (СП-2, шаги 5–7)
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
@@ -292,23 +320,9 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(
                                 new SubmitReviewDto("release-1", List.of("https://mr.example/0")))))
                 .andExpect(status().isForbidden());
-        // Релиз и ссылки обязательны — раздельные понятные сообщения
+        // Поля разработчика необязательны — проверка обязательности убрана (решение №17)
         mockMvc.perform(post("/tickets/" + ticketId + "/take").header("Authorization", bearer(devToken)))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
-                        .header("Authorization", bearer(devToken))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(
-                                new SubmitReviewDto(" ", List.of("https://mr.example/0")))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Укажите релиз"));
-        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
-                        .header("Authorization", bearer(devToken))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(
-                                new SubmitReviewDto("release-1", List.of()))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Укажите ссылки на коммиты/MR"));
         // Перепрыгивание статусов: повторная передача из «Возвращён» (assigned == dev) — 409
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
                         .header("Authorization", bearer(devToken))

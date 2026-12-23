@@ -26,8 +26,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Один цикл «передача на проверку» тикета: релиз, ссылки на коммиты/MR
- * и вердикт тестировщика. Тикет накапливает по одной записи на каждый цикл проверки.
+ * Один цикл «передача на проверку» тикета: релиз, ссылки на коммиты/MR,
+ * комментарий разработчика и вердикт тестировщика. Тикет накапливает по одной
+ * записи на каждый цикл проверки.
  */
 @Entity
 @Table(name = "fix_record")
@@ -60,11 +61,11 @@ public class FixRecord {
     @JoinColumn(name = "tester_id")
     private ProjectMember tester;
 
-    /** Релиз, в котором вышло исправление; обязателен при передаче на проверку. */
-    @Column(nullable = false)
+    /** Релиз, в котором вышло исправление; необязателен (решение №17). */
+    @Column
     private String release;
 
-    /** Ссылки на коммиты/MR; обязательны при передаче на проверку. */
+    /** Ссылки на коммиты/MR; необязательны (решение №17). */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "fix_record_commit_links",
             joinColumns = @JoinColumn(name = "fix_record_id"))
@@ -77,7 +78,11 @@ public class FixRecord {
     @Column(nullable = false, length = 10)
     private FixVerdict verdict;
 
-    /** Комментарий проверяющего; необязателен и при возврате, и при закрытии (решение команды №1). */
+    /** Комментарий разработчика к исправлению; необязателен (решение №17). */
+    @Column(name = "developer_comment", columnDefinition = "text")
+    private String developerComment;
+
+    /** Комментарий проверяющего; необязателен и при возврате, и при закрытии (решение №1). */
     @Column(name = "tester_comment", columnDefinition = "text")
     private String testerComment;
 

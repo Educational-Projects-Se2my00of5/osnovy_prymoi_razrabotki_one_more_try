@@ -91,7 +91,8 @@ public class TicketLifecycleService {
     /**
      * Передать на проверку (сценарий 10, СП-2 этап 1): назначенный исполнитель,
      * статус «В работе»; создаётся FixRecord (author = assigned, verdict = PENDING),
-     * статус → «Исправлен». Релиз и ссылки обязательны (400 «Укажите релиз и ссылки на MR»).
+     * статус → «Исправлен». Все поля (релиз, ссылки, комментарий разработчика)
+     * необязательны (решение №17); если ссылки указаны — проверяется формат http(s).
      */
     @Transactional
     public TicketDto submitForReview(UUID ticketId, SubmitReviewDto dto) {
@@ -107,16 +108,31 @@ public class TicketLifecycleService {
         if (ticket.getStatus() != TicketStatus.IN_PROGRESS) {
             throw transitionError(ticket.getStatus());
         }
+        List<String> commitLinks = dto.commitLinks() == null
+                ? List.of()
+                : dto.commitLinks().stream()
+                .filter(link -> link != null && !link.isBlank())
+                .map(String::trim)
+                .toList();
         FixRecord record = FixRecord.builder()
                 .ticket(ticket)
                 .author(ticket.getAssigned())
-                .release(dto.release().trim())
-                .commitLinks(List.copyOf(dto.commitLinks()))
+                .release(normalizeText(dto.release()))
+                .commitLinks(List.copyOf(commitLinks))
+                .developerComment(normalizeText(dto.developerComment()))
                 .verdict(FixVerdict.PENDING)
                 .build();
         fixRecordRepository.saveAndFlush(record);
         ticket.setStatus(TicketStatus.RESOLVED);
         return toDto(ticketRepository.save(ticket));
+    }
+
+    /** Пустая строка/пробелы → null (необязательные текстовые поля, решение №17). */
+    private String normalizeText(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 
     /**
