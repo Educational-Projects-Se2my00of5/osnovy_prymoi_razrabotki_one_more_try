@@ -61,7 +61,7 @@ public class FixRecord {
     @JoinColumn(name = "tester_id")
     private ProjectMember tester;
 
-    /** Релиз, в котором вышло исправление; необязателен (решение №17). */
+    /** Релиз, в котором вышло исправление; необязателен и не длиннее 15 символов (решения №17, №18). */
     @Column
     private String release;
 
