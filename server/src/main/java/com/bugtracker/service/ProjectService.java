@@ -69,8 +69,10 @@ public class ProjectService {
     @Transactional
     public ProjectDto create(CreateProjectDto dto) {
         User creator = currentUserResolver.requireUser();
+        String title = dto.title().trim();
+        requireUniqueTitle(title);
         Project project = Project.builder()
-                .title(dto.title())
+                .title(title)
                 .description(dto.description())
                 .build();
         // saveAndFlush: чтобы @CreationTimestamp заполнил createdAt до маппинга в DTO.
@@ -92,7 +94,11 @@ public class ProjectService {
     public ProjectDto update(UUID projectId, UpdateProjectDto dto) {
         Project project = getProject(projectId);
         requireTeamLead(project);
-        project.setTitle(dto.title());
+        String title = dto.title().trim();
+        if (projectRepository.existsByTitleIgnoreCaseAndIdNot(title, projectId)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Проект с таким названием уже существует");
+        }
+        project.setTitle(title);
         project.setDescription(dto.description());
         return toDto(projectRepository.save(project));
     }
@@ -129,6 +135,13 @@ public class ProjectService {
         ProjectMember current = currentUserResolver.requireMember(project);
         if (!current.hasRole(ProjectRole.TEAM_LEAD)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "Управлять проектом может только тимлид");
+        }
+    }
+
+    /** Название проекта уникально без учёта регистра (баг «Одинаковые названия проектов»). */
+    private void requireUniqueTitle(String title) {
+        if (projectRepository.existsByTitleIgnoreCase(title)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Проект с таким названием уже существует");
         }
     }
 }

@@ -17,4 +17,10 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
             order by p.createdAt asc
             """)
     List<Project> findAllByMemberUserId(@Param("userId") UUID userId);
+
+    /** Есть ли проект с таким названием (без учёта регистра). */
+    boolean existsByTitleIgnoreCase(String title);
+
+    /** Есть ли другой проект с таким названием (при редактировании текущий не учитывается). */
+    boolean existsByTitleIgnoreCaseAndIdNot(String title, UUID id);
 }
