@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useMatch, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useMatch, useParams } from 'react-router-dom';
 import { ApiError } from '../api/ApiError';
 import { listMembers } from '../api/members';
 import { getProject } from '../api/projects';
@@ -15,6 +15,7 @@ import { ProjectContext } from '../project/project-context';
  */
 export function ProjectLayout() {
   const { projectId } = useParams<{ projectId: string }>();
+  const { pathname } = useLocation();
   const { user } = useAuth();
   const isTicketCard = useMatch('/projects/:projectId/tickets/:ticketId');
 
@@ -22,25 +23,62 @@ export function ProjectLayout() {
   const [members, setMembers] = useState<MemberDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const loadRequestId = useRef(0);
 
   const load = useCallback(async () => {
     if (!projectId) {
       return;
     }
+    const requestId = ++loadRequestId.current;
     setError(null);
     try {
       const [loadedProject, loadedMembers] = await Promise.all([getProject(projectId), listMembers(projectId)]);
+      if (requestId !== loadRequestId.current) {
+        return;
+      }
       setProject(loadedProject);
       setMembers(loadedMembers);
     } catch (err) {
+      if (requestId !== loadRequestId.current) {
+        return;
+      }
       setError(err instanceof ApiError ? err.message : 'Не удалось загрузить проект');
     } finally {
-      setLoading(false);
+      if (requestId === loadRequestId.current) {
+        setLoading(false);
+      }
     }
   }, [projectId]);
 
+  // Смена проекта в рамках одного маршрута: сбрасываем прошлые данные до загрузки новых
+  useEffect(() => {
+    setLoading(true);
+    setProject(null);
+    setMembers([]);
+  }, [projectId]);
+
+  // Каждая вкладка/карточка проекта должна видеть актуальные проект и роли с сервера
   useEffect(() => {
     void load();
+  }, [load, pathname]);
+
+  // Возврат в окно/вкладку тоже перечитывает данные: роли могли изменить в другой сессии
+  useEffect(() => {
+    let timer: number | undefined;
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') {
+        return;
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void load(), 100);
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [load]);
 
   if (loading) {
