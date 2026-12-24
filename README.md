@@ -115,16 +115,7 @@ systemctl list-timers bugtracker-nightly.timer   # проверить следу
 
 ### Релизы и обновление
 
-Разработка идёт в `main`, а на проде работает ветка `release`. После проверки изменения переносятся из `main` в `release`, релиз получает тег `vMAJOR.MINOR.PATCH` и запись в [CHANGELOG.md](CHANGELOG.md):
-
-```bash
-git push origin main
-git switch release
-git merge --ff-only main
-git push origin release
-git tag -a v1.1.0 -m "v1.1.0"
-git push origin v1.1.0
-```
+Разработка идёт в `main`, а на проде работает ветка `release`. После проверки создаётся pull request из `main` в `release` с версией в заголовке (`vMAJOR.MINOR.PATCH`, например `v1.1.0`) и описанием того, что добавилось в релизе. После ревью и merge PR прод обновляется; история версий также ведётся в [CHANGELOG.md](CHANGELOG.md).
 
 Код на сервере — обычный git-клон ветки `release`. После публикации релиза на сервере выполнить
 
