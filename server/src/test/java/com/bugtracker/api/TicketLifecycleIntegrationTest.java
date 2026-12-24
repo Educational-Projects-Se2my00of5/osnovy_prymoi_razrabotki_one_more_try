@@ -299,6 +299,29 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void submitForReviewRejectsTooLongRelease() throws Exception {
+        mockMvc.perform(post("/tickets/" + ticketId + "/take").header("Authorization", bearer(devToken)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto("release-1.0.12345", List.of("https://mr.example/1")))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Релиз слишком длинный (максимум 15 символов)"))
+                .andExpect(jsonPath("$.errors.release").value("Релиз слишком длинный (максимум 15 символов)"));
+        // Ровно 15 символов — допустимая длина релиза
+        String exactly15 = "123456789012345";
+        mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")
+                        .header("Authorization", bearer(devToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SubmitReviewDto(exactly15, List.of("https://mr.example/1")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fixRecords[0].release").value(exactly15));
+    }
+
+    @Test
     void submitForReviewViolations() throws Exception {
         // Только назначенный исполнитель (СП-2, шаги 5–7)
         mockMvc.perform(post("/tickets/" + ticketId + "/submit-review")

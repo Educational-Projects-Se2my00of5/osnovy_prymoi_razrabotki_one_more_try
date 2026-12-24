@@ -31,6 +31,7 @@ test('сценарий 5: полный жизненный цикл тикета'
     name: `Передача на проверку тикета #${ticket.number}`,
   });
   await submitDialog.getByLabel('Релиз').fill(release1);
+  await expect(submitDialog.getByLabel('Релиз')).toHaveAttribute('maxlength', '15');
   await submitDialog.getByPlaceholder('https://gitlab.com/project/mr/48').fill(commitLink1);
   await submitDialog.getByLabel('Комментарий').fill('Исправлено, проверьте форму');
   await submitDialog.getByRole('button', { name: 'Передать на проверку' }).click();

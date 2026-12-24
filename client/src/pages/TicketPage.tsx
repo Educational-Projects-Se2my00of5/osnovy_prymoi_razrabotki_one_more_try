@@ -624,6 +624,7 @@ function SubmitReviewModal({ ticket, onClose, onSubmit }: SubmitReviewModalProps
             value={release}
             onChange={(event) => setRelease(event.target.value)}
             placeholder="например, v1.0.4"
+            maxLength={15}
             autoFocus
           />
         </label>
