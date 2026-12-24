@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequireGuest } from './auth/guards';
 import { Layout } from './components/Layout';
 import { ProjectLayout } from './components/ProjectLayout';
+import { AttachmentPage } from './pages/AttachmentPage';
 import { LoginPage } from './pages/LoginPage';
 import { MembersPage } from './pages/MembersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -58,6 +59,14 @@ export default function App() {
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
+      <Route
+        path="/attachments/:ticketId/:attachmentId"
+        element={
+          <RequireAuth>
+            <AttachmentPage />
+          </RequireAuth>
+        }
+      />
     </Routes>
   );
 }

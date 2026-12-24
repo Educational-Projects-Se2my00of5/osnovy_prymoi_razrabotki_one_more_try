@@ -25,6 +25,7 @@ import {
   formatFileSize,
   formatLongDate,
   fromDateInputValue,
+  isImageAttachment,
   PRIORITY_LABELS,
   PRIORITY_OPTIONS,
   toDateInputValue,
@@ -37,11 +38,6 @@ type TicketModal = 'submit' | 'reopen' | 'close' | 'edit' | 'delete' | 'assign' 
 
 /** Предельный размер одного вложения — 5 МБ (совпадает с лимитом сервера). */
 const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
-
-/** Растровые изображения открываем в новой вкладке, остальные файлы скачиваем. */
-function isImageAttachment(fileName: string): boolean {
-  return /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(fileName);
-}
 
 /** Ссылка на коммит в записи исправления: полный адрес без обрезки. */
 function FixRecordCommitLink({ link }: { link: string }) {
@@ -270,10 +266,13 @@ export function TicketPage() {
                   <a
                     key={attachment.id}
                     className="chip chip-file"
-                    href={attachment.fileUrl}
+                    href={`/attachments/${ticket.id}/${attachment.id}`}
                     target="_blank"
                     rel="noreferrer"
                     onClick={(event) => {
+                      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                        return;
+                      }
                       event.preventDefault();
                       void handleDownload(attachment);
                     }}

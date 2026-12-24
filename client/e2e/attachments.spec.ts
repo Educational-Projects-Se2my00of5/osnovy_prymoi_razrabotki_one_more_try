@@ -70,6 +70,20 @@ test('сценарий 3: тикет и вложения', async ({ page, api })
       .toBe('rgb(255, 255, 255)');
     await imagePage.close();
 
+    // 4.1. Ссылка «открыть в новой вкладке/окне» ведёт на маршрут приложения,
+    // а не на защищённый /api/files/** (иначе контекстное меню даёт 401).
+    const attachmentHref = await chip.getAttribute('href');
+    expect(attachmentHref).toMatch(/^\/attachments\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/);
+    const directPage = await page.context().newPage();
+    await directPage.goto(new URL(attachmentHref!, page.url()).toString());
+    const directImage = directPage.getByRole('img', { name: pngName });
+    await expect(directImage).toBeVisible();
+    await expect
+      .poll(() => directImage.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(100);
+    await expect(directPage.getByRole('link', { name: 'Скачать' })).toBeVisible();
+    await directPage.close();
+
     // 5. Битое изображение: вкладка показывает сообщение и ссылку на скачивание, а не чёрный экран.
     const brokenName = `broken-${suffix}.png`;
     const brokenPath = join(tempDir, brokenName);
