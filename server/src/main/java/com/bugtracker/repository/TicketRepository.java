@@ -12,9 +12,9 @@ import java.util.UUID;
 
 public interface TicketRepository extends JpaRepository<Ticket, UUID>, JpaSpecificationExecutor<Ticket> {
 
-    /** Следующий сквозной номер тикета (последовательность из V2__ticket_number.sql). */
-    @Query(value = "select nextval('ticket_number_seq')", nativeQuery = true)
-    long nextTicketNumber();
+    /** Следующий номер тикета в рамках проекта (max + 1; проект блокируется в TicketService.create). */
+    @Query("select coalesce(max(t.number), 0) + 1 from Ticket t where t.project.id = :projectId")
+    long nextTicketNumber(@Param("projectId") UUID projectId);
 
     long countByProject_Id(UUID projectId);
 

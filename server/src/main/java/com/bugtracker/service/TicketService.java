@@ -16,6 +16,7 @@ import com.bugtracker.domain.TicketPriority;
 import com.bugtracker.domain.TicketStatus;
 import com.bugtracker.repository.AttachmentRepository;
 import com.bugtracker.repository.FixRecordRepository;
+import com.bugtracker.repository.ProjectRepository;
 import com.bugtracker.repository.TicketRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final AttachmentRepository attachmentRepository;
     private final FixRecordRepository fixRecordRepository;
+    private final ProjectRepository projectRepository;
     private final ProjectService projectService;
     private final CurrentUserResolver currentUserResolver;
     private final TicketMapper ticketMapper;
@@ -46,12 +48,14 @@ public class TicketService {
     public TicketService(TicketRepository ticketRepository,
                          AttachmentRepository attachmentRepository,
                          FixRecordRepository fixRecordRepository,
+                         ProjectRepository projectRepository,
                          ProjectService projectService,
                          CurrentUserResolver currentUserResolver,
                          TicketMapper ticketMapper) {
         this.ticketRepository = ticketRepository;
         this.attachmentRepository = attachmentRepository;
         this.fixRecordRepository = fixRecordRepository;
+        this.projectRepository = projectRepository;
         this.projectService = projectService;
         this.currentUserResolver = currentUserResolver;
         this.ticketMapper = ticketMapper;
@@ -114,9 +118,11 @@ public class TicketService {
         if (!author.hasRole(ProjectRole.TESTER)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "Создавать тикеты может только тестировщик");
         }
+        // Блокируем проект: параллельные создания не должны получить один и тот же номер
+        projectRepository.findByIdForUpdate(projectId);
         Ticket ticket = Ticket.builder()
                 .project(project)
-                .number(ticketRepository.nextTicketNumber())
+                .number(ticketRepository.nextTicketNumber(projectId))
                 .title(dto.title())
                 .description(dto.description())
                 .priority(dto.priority())
