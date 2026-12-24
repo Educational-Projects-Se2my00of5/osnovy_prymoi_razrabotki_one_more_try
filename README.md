@@ -113,16 +113,27 @@ systemctl list-timers bugtracker-nightly.timer   # проверить следу
 Служебный аккаунт `warmup@bugtracker.local` создаётся один раз через `POST /api/auth/register`,
 пароль хранится в `/etc/bugtracker-warmup` с правами `600`.
 
-### Обновление
+### Релизы и обновление
 
-Код на сервере — обычный git-клон ветки `main`. Порядок: запушить изменения в `main`, затем на сервере выполнить
+Разработка идёт в `main`, а на проде работает ветка `release`. После проверки изменения переносятся из `main` в `release`, релиз получает тег `vMAJOR.MINOR.PATCH` и запись в [CHANGELOG.md](CHANGELOG.md):
+
+```bash
+git push origin main
+git switch release
+git merge --ff-only main
+git push origin release
+git tag -a v1.1.0 -m "v1.1.0"
+git push origin v1.1.0
+```
+
+Код на сервере — обычный git-клон ветки `release`. После публикации релиза на сервере выполнить
 
 ```bash
 ssh root@46.173.214.143     # или алиас bugtracker-vps из ~/.ssh/config
 /root/update.sh
 ```
 
-Скрипт делает `git pull --ff-only`, пересобирает образы, пересоздаёт `client` и `server` (БД не трогает), удаляет старые образы и печатает статус контейнеров. API после перезапуска поднимается за 1–3 минуты — это нормально для 1 vCPU и медленного диска.
+Скрипт делает `git pull --ff-only` (подтягивает `release`), пересобирает образы, пересоздаёт `client` и `server` (БД не трогает), удаляет старые образы и печатает статус контейнеров. API после перезапуска поднимается за 1–3 минуты — это нормально для 1 vCPU и медленного диска.
 
 Проверка после обновления:
 
@@ -148,13 +159,13 @@ ssh root@46.173.214.143 'cd /opt/bugtracker && docker compose exec -T server tar
 
 ### E2E-стенд на сервере
 
-`e2e-up.sh` сам подтягивает свежий `main` (`git pull --ff-only`), останавливает прод (на 1 ГБ RAM два Spring Boot не живут), собирает стенд и открывает его порты в UFW.
+`e2e-up.sh` сам подтягивает свежий `release` (`git pull --ff-only`), останавливает прод (на 1 ГБ RAM два Spring Boot не живут), собирает стенд и открывает его порты в UFW.
 
 ```bash
 ssh root@46.173.214.143
 cd /opt/bugtracker
 
-deploy/e2e-up.sh              # свежий main + остановка прода + запуск стенда
+deploy/e2e-up.sh              # свежий release + остановка прода + запуск стенда
 deploy/e2e-up.sh --keep-prod  # не трогать прод (если хватает памяти)
 
 deploy/e2e-down.sh            # снести стенд, почистить и вернуть прод
