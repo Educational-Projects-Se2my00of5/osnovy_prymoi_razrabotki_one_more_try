@@ -367,6 +367,43 @@ class AuthAndRightsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void duplicateProjectTitleIsRejected() throws Exception {
+        // Название проекта уникально без учёта регистра (баг «Одинаковые названия проектов»)
+        mockMvc.perform(post("/projects")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateProjectDto("проект прав", "дубль"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Проект с таким названием уже существует"));
+
+        // Свой проект можно сохранить с прежним названием (в т.ч. в другом регистре)
+        mockMvc.perform(put("/projects/" + projectId)
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new UpdateProjectDto("ПРОЕКТ ПРАВ", "описание"))))
+                .andExpect(status().isOk());
+
+        // Переименовать другой проект в уже занятое название нельзя
+        MvcResult other = mockMvc.perform(post("/projects")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateProjectDto("Другой проект", "описание"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String otherId = objectMapper.readTree(other.getResponse().getContentAsString()).get("id").asText();
+        mockMvc.perform(put("/projects/" + otherId)
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new UpdateProjectDto("Проект прав", "описание"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Проект с таким названием уже существует"));
+    }
+
+    @Test
     void teamLeadDeletesProject() throws Exception {
         mockMvc.perform(delete("/projects/" + projectId).header("Authorization", bearer(leadToken)))
                 .andExpect(status().isNoContent());

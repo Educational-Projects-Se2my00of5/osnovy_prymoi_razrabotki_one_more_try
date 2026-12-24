@@ -49,6 +49,7 @@ class ClientScreensContractIntegrationTest extends AbstractIntegrationTest {
     private String devToken;
     private String otherDevToken;
     private String outsiderToken;
+    private String testerNickname;
 
     private String projectId;
     private String devMemberId;
@@ -59,7 +60,7 @@ class ClientScreensContractIntegrationTest extends AbstractIntegrationTest {
     @BeforeEach
     void setup() throws Exception {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
-        String testerNickname = "qa" + suffix;
+        testerNickname = "qa" + suffix;
         String devNickname = "dev" + suffix;
         String otherDevNickname = "dev2" + suffix;
         leadToken = register("lead" + suffix);
@@ -96,6 +97,29 @@ class ClientScreensContractIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].number").isNotEmpty())
                 .andExpect(jsonPath("$[1].number").isNotEmpty());
+    }
+
+    @Test
+    void ticketNumberingIsPerProject() throws Exception {
+        // Первый тикет проекта — №1, следующий — №2
+        assertEquals(1, ticketNumber);
+        assertEquals(2, createTicket("Второй баг").get("number").asLong());
+
+        // В другом проекте нумерация начинается заново с №1
+        String otherProjectId = createProject("Проект с отдельной нумерацией");
+        mockMvc.perform(post("/projects/" + otherProjectId + "/members")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new AddMemberDto(testerNickname + "@test.local", Set.of(ProjectRole.TESTER)))))
+                .andExpect(status().isCreated());
+        assertEquals(1, createTicketInProject(otherProjectId, "Первый баг другого проекта")
+                .get("number").asLong());
+        assertEquals(2, createTicketInProject(otherProjectId, "Второй баг другого проекта")
+                .get("number").asLong());
+
+        // И нумерация исходного проекта от этого не сдвигается
+        assertEquals(3, createTicket("Третий баг исходного проекта").get("number").asLong());
     }
 
     @Test
@@ -260,10 +284,14 @@ class ClientScreensContractIntegrationTest extends AbstractIntegrationTest {
     }
 
     private String createProject() throws Exception {
+        return createProject("Проект экранов");
+    }
+
+    private String createProject(String title) throws Exception {
         MvcResult result = mockMvc.perform(post("/projects")
                         .header("Authorization", bearer(leadToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new CreateProjectDto("Проект экранов", "описание"))))
+                        .content(objectMapper.writeValueAsString(new CreateProjectDto(title, "описание"))))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();
@@ -280,7 +308,11 @@ class ClientScreensContractIntegrationTest extends AbstractIntegrationTest {
     }
 
     private JsonNode createTicket(String title) throws Exception {
-        MvcResult result = mockMvc.perform(post("/projects/" + projectId + "/tickets")
+        return createTicketInProject(projectId, title);
+    }
+
+    private JsonNode createTicketInProject(String targetProjectId, String title) throws Exception {
+        MvcResult result = mockMvc.perform(post("/projects/" + targetProjectId + "/tickets")
                         .header("Authorization", bearer(testerToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(

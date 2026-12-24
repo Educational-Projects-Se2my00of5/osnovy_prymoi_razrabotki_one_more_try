@@ -7,7 +7,6 @@ import {
   assignSelf,
   closeTicket,
   deleteTicket,
-  downloadAttachment,
   getTicket,
   reopenTicket,
   setDeadline,
@@ -17,7 +16,7 @@ import {
   updateTicket,
   uploadAttachments,
 } from '../api/tickets';
-import type { AttachmentDto, MemberDto, TicketDto, TicketPriority } from '../api/types';
+import type { MemberDto, TicketDto, TicketPriority } from '../api/types';
 import { PriorityBadge, StatusBadge } from '../components/Badges';
 import { Modal } from '../components/Modal';
 import { hasRole, useProject } from '../project/project-context';
@@ -30,18 +29,12 @@ import {
   toDateInputValue,
   VERDICT_LABELS,
 } from '../utils/display';
-import { attachmentLoadingHtml, attachmentViewerHtml } from '../utils/attachmentViewer';
 import { errorMessage } from '../utils/errors';
 
 type TicketModal = 'submit' | 'reopen' | 'close' | 'edit' | 'delete' | 'assign' | 'priority' | 'deadline' | null;
 
 /** Предельный размер одного вложения — 5 МБ (совпадает с лимитом сервера). */
 const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
-
-/** Растровые изображения открываем в новой вкладке, остальные файлы скачиваем. */
-function isImageAttachment(fileName: string): boolean {
-  return /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(fileName);
-}
 
 /** Ссылка на коммит в записи исправления: полный адрес без обрезки. */
 function FixRecordCommitLink({ link }: { link: string }) {
@@ -79,7 +72,6 @@ export function TicketPage() {
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [modal, setModal] = useState<TicketModal>(null);
   const [uploading, setUploading] = useState(false);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const loadTicket = useCallback(async () => {
     setError(null);
@@ -142,60 +134,6 @@ export function TicketPage() {
       setAttachmentError(errorMessage(err, 'Не удалось загрузить файлы'));
     } finally {
       setUploading(false);
-    }
-  };
-
-  /** Вложения закрыты JWT: скачиваем через fetch. Изображения показываем на белом фоне. */
-  const handleDownload = async (attachment: AttachmentDto) => {
-    const isImage = isImageAttachment(attachment.fileName);
-    // Вкладку открываем сразу по клику, иначе браузер заблокирует всплывающее окно.
-    // Белая заглушка нужна, чтобы в тёмной теме не мелькала чёрная about:blank.
-    const loadingUrl = isImage
-      ? URL.createObjectURL(new Blob([attachmentLoadingHtml(attachment.fileName)], { type: 'text/html' }))
-      : null;
-    const imageTab = loadingUrl ? window.open(loadingUrl, '_blank') : null;
-    if (loadingUrl && !imageTab) {
-      URL.revokeObjectURL(loadingUrl);
-    }
-    setAttachmentError(null);
-    setDownloadingId(attachment.id);
-    try {
-      const blob = await downloadAttachment(attachment.fileUrl);
-      const objectUrl = URL.createObjectURL(blob);
-      if (isImage) {
-        // Своя HTML-страница вместо blob-изображения: белый фон и понятная ошибка.
-        const viewerUrl = URL.createObjectURL(
-          new Blob([attachmentViewerHtml(attachment.fileName, objectUrl)], { type: 'text/html' }),
-        );
-        if (imageTab) {
-          imageTab.opener = null;
-          imageTab.location.replace(viewerUrl);
-        } else {
-          window.open(viewerUrl, '_blank', 'noopener,noreferrer');
-        }
-        window.setTimeout(() => {
-          URL.revokeObjectURL(viewerUrl);
-          URL.revokeObjectURL(objectUrl);
-          if (loadingUrl) {
-            URL.revokeObjectURL(loadingUrl);
-          }
-        }, 300_000);
-        return;
-      }
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = attachment.fileName;
-      link.click();
-      // Даём браузеру время начать скачивание, затем освобождаем blob
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
-    } catch (err) {
-      imageTab?.close();
-      if (loadingUrl) {
-        URL.revokeObjectURL(loadingUrl);
-      }
-      setAttachmentError(errorMessage(err, 'Не удалось скачать файл'));
-    } finally {
-      setDownloadingId(null);
     }
   };
 
@@ -270,18 +208,12 @@ export function TicketPage() {
                   <a
                     key={attachment.id}
                     className="chip chip-file"
-                    href={attachment.fileUrl}
+                    href={`/attachments/${ticket.id}/${attachment.id}`}
                     target="_blank"
                     rel="noreferrer"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      void handleDownload(attachment);
-                    }}
                   >
                     {attachment.fileName}{' '}
-                    <span className="chip-size">
-                      ({downloadingId === attachment.id ? 'скачиваем…' : formatFileSize(attachment.fileSize)})
-                    </span>
+                    <span className="chip-size">({formatFileSize(attachment.fileSize)})</span>
                   </a>
                 ))}
               </div>
