@@ -7,7 +7,7 @@
 - **Backend:** Java 21, Spring Boot 4.1, Gradle
 - **Frontend:** React 19, Vite, TypeScript
 - **БД:** PostgreSQL 16
-- **Инфраструктура:** Docker Compose (разработка и прод)
+- **Инфраструктура:** Docker Compose (разработка и прод), Caddy (HTTPS на проде)
 
 ## Структура репозитория
 
@@ -33,7 +33,7 @@ cp .env.example .env      # один раз: задай POSTGRES_PASSWORD и APP
 docker compose up --build -d
 ```
 
-Сайт — `http://localhost:<APP_PORT>` (`APP_PORT` из `.env`, по умолчанию 80), nginx проксирует `/api` на сервер;
+Сайт — `http://localhost:<APP_PORT>` (`APP_PORT` из `.env`, по умолчанию 80), Caddy проксирует его на nginx клиента, nginx — `/api` на сервер.
 API — `http://localhost:<SERVER_PORT>/api` (по умолчанию 8080). Остановка: `docker compose down`.
 
 ### Разработка (hot reload)
@@ -45,19 +45,20 @@ cd server && ./gradlew bootRun                    # backend: http://localhost:80
 cd client && npm install && npm run dev           # frontend: http://localhost:5173, /api проксируется на :8080
 ```
 
-Порты публикации задаются в `.env`: `APP_PORT` (по умолчанию 80) и `SERVER_PORT` (по умолчанию 8080). Если порт занят, поменяй значение и открывай клиент по нему (например, `APP_PORT=8081` → http://localhost:8081).
+Порты публикации задаются в `.env`: `APP_PORT` (HTTP, по умолчанию 80), `HTTPS_PORT` (HTTPS, по умолчанию 443) и `SERVER_PORT` (по умолчанию 8080). Если порт занят, поменяй значение и открывай клиент по нему (например, `APP_PORT=8081` → http://localhost:8081).
 
 Вложения хранятся в локальной папке сервера (`app.file-storage.dir`, по умолчанию `./data/files`). В полном стеке она вынесена в volume `server_data` (монтируется в `/app/data`), поэтому файлы переживают пересоздание контейнера `server`.
 
 ## Развёртывание (VPS)
 
-Прод — один сервер: Ubuntu 26.04 LTS, 1 vCPU / 1 ГБ RAM, 2 ГБ swap, IP `46.173.214.143`. Домена нет, поэтому сайт открывается по HTTP: **http://46.173.214.143/**.
+Прод — один сервер: Ubuntu 26.04 LTS, 1 vCPU / 1 ГБ RAM, 2 ГБ swap, IP `46.173.214.143`. Домена нет, поэтому HTTPS настроен по IP через Caddy: **https://46.173.214.143/**. Caddy получает публичный короткоживущий сертификат Let's Encrypt для IP-адреса (профиль `shortlived`) и продлевает его автоматически; HTTP на порту 80 перенаправляется на HTTPS. Конфигурация — [`deploy/Caddyfile`](deploy/Caddyfile).
 
 Стек живёт в `/opt/bugtracker` и поднят через `docker compose` из корневого `docker-compose.yml`:
 
 | Сервис | Порт | Доступ снаружи |
 |---|---|---|
-| `client` (nginx + статика) | 80 | да |
+| `caddy` (HTTPS-фасад) | 80, 443 | да |
+| `client` (nginx + статика) | 80 | нет, только внутри Docker |
 | `server` (Spring Boot) | 8080 | нет, только `127.0.0.1` |
 | `db` (PostgreSQL 16) | 5432 | нет, только `127.0.0.1` |
 
@@ -126,8 +127,9 @@ ssh root@46.173.214.143     # или алиас bugtracker-vps из ~/.ssh/confi
 Проверка после обновления:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://46.173.214.143/          # 200
-curl -s -o /dev/null -w '%{http_code}\n' http://46.173.214.143/api/projects  # 401
+curl -s -o /dev/null -w '%{http_code}\n' https://46.173.214.143/          # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://46.173.214.143/api/projects  # 401
+curl -s -o /dev/null -w '%{http_code}\n' http://46.173.214.143/           # 308 → HTTPS
 ```
 
 ### Резервная копия

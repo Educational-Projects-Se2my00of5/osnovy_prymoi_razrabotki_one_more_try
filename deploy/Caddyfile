@@ -1,0 +1,19 @@
+# HTTPS по IP без домена: Caddy получает публичный короткоживущий сертификат
+# Let's Encrypt на IP-адрес сервера (профиль shortlived) и сам его продлевает.
+# HTTP (порт 80) автоматически перенаправляется на HTTPS.
+46.173.214.143 {
+	tls {
+		issuer acme {
+			profile shortlived
+			# Для IPv4 проверка по HTTP-01 на порту 80 надёжнее TLS-ALPN
+			disable_tlsalpn_challenge
+		}
+	}
+
+	reverse_proxy client:80
+}
+
+# Локальный полный стек: http://localhost:<APP_PORT>
+http://localhost, http://127.0.0.1 {
+	reverse_proxy client:80
+}
