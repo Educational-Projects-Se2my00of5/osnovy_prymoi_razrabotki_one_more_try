@@ -43,6 +43,25 @@ function isImageAttachment(fileName: string): boolean {
   return /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(fileName);
 }
 
+/** Ссылка на коммит в записи исправления: полный адрес без обрезки. */
+function FixRecordCommitLink({ link }: { link: string }) {
+  return (
+    <a className="chip chip-link record-chip" href={link} target="_blank" rel="noreferrer">
+      {link}
+    </a>
+  );
+}
+
+/** Комментарий записи: короткий остаётся в строке с подписью, длинный переносится под неё. */
+function FixRecordComment({ text }: { text: string | null }) {
+  return (
+    <div className="record-field record-field-inline record-field-wrap">
+      <span className="record-field-label">Комментарий</span>
+      {text ? <span className="record-comment">{text}</span> : <span className="record-muted">—</span>}
+    </div>
+  );
+}
+
 /**
  * Карточка тикета (макет «Карточка тикета»): описание, вложения, история
  * исправлений; справа — статус, ответственный, срок, автор и кнопки
@@ -293,37 +312,63 @@ export function TicketPage() {
                       <h3 className="record-title">Исправление № {index + 1}</h3>
                       <span className="badge record-status">{VERDICT_LABELS[record.verdict]}</span>
                     </div>
-                    <div className="record-row">
-                      <span className="record-label">Разработчик -</span> {record.author.nickname}
-                    </div>
-                    <div className="record-row">
-                      <span className="record-label">Релиз:</span> {record.release ?? '—'}
-                    </div>
-                    <div className="record-row">
-                      <span className="record-label">Коммиты:</span>
-                      {record.commitLinks.length === 0 ? (
-                        <span>—</span>
-                      ) : (
-                        <div className="chips">
-                          {record.commitLinks.map((link) => (
-                            <a key={link} className="chip chip-link" href={link} target="_blank" rel="noreferrer">
-                              {link}
-                            </a>
-                          ))}
+
+                    <section className="record-role-block" aria-label="Разработчик">
+                      <div className="record-role-header">
+                        <div className="record-role">
+                          <span className="record-role-label">РАЗРАБОТЧИК</span>
+                          <span className="record-role-name">{record.author.nickname}</span>
                         </div>
-                      )}
-                    </div>
-                    <div className="record-row record-row-comment">
-                      <span className="record-label">Комментарий разработчика:</span>
-                      <span className="record-comment">{record.developerComment ?? '—'}</span>
-                    </div>
-                    <div className="record-row">
-                      <span className="record-label">Тестировщик -</span> {record.tester?.nickname ?? '—'}
-                    </div>
-                    <div className="record-row record-row-comment">
-                      <span className="record-label">Комментарий тестировщика:</span>
-                      <span className="record-comment">{record.testerComment ?? '—'}</span>
-                    </div>
+                        <div className="record-release">
+                          <span className="record-release-label">Релиз:</span>
+                          <span
+                            className={
+                              record.release ? 'record-release-value' : 'record-release-value record-muted'
+                            }
+                          >
+                            {record.release ?? '—'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="record-fields">
+                        {record.commitLinks.length === 0 && (
+                          <div className="record-field record-field-inline">
+                            <span className="record-field-label">Коммиты</span>
+                            <span className="record-muted">—</span>
+                          </div>
+                        )}
+                        {record.commitLinks.length === 1 && (
+                          <div className="record-field record-field-inline">
+                            <span className="record-field-label">Коммиты</span>
+                            <div className="record-chips">
+                              <FixRecordCommitLink link={record.commitLinks[0]} />
+                            </div>
+                          </div>
+                        )}
+                        {record.commitLinks.length > 1 && (
+                          <div className="record-field">
+                            <span className="record-field-label">Коммиты</span>
+                            <div className="record-chips">
+                              {record.commitLinks.map((link, linkIndex) => (
+                                <FixRecordCommitLink key={`${record.id}-${linkIndex}`} link={link} />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        <FixRecordComment text={record.developerComment} />
+                      </div>
+                    </section>
+
+                    <section className="record-role-block" aria-label="Тестировщик">
+                      <div className="record-role">
+                        <span className="record-role-label">ТЕСТИРОВЩИК</span>
+                        <span className="record-role-name">{record.tester?.nickname ?? '—'}</span>
+                      </div>
+                      <div className="record-fields">
+                        <FixRecordComment text={record.testerComment} />
+                      </div>
+                    </section>
                   </article>
                 ))}
               </div>
