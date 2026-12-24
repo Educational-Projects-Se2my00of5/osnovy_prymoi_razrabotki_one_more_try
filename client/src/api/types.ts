@@ -82,7 +82,7 @@ export interface FixRecordDto {
 export interface TicketDto {
   id: Uuid;
   projectId: Uuid;
-  /** Сквозной номер для отображения «#N». */
+  /** Номер тикета внутри проекта для отображения «#N». */
   number: number;
   title: string;
   description: string;

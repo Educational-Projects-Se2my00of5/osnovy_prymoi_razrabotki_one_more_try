@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -27,7 +28,9 @@ import java.util.UUID;
  * с диаграммы классов живут там.
  */
 @Entity
-@Table(name = "ticket")
+@Table(name = "ticket",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_ticket_project_number", columnNames = {"project_id", "number"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -43,8 +46,8 @@ public class Ticket {
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
 
-    /** Сквозной номер тикета для отображения «#N» (последовательность ticket_number_seq). */
-    @Column(nullable = false, unique = true)
+    /** Номер тикета внутри проекта для отображения «#N» (с 1 по порядку создания). */
+    @Column(nullable = false)
     private Long number;
 
     @Column(nullable = false)
