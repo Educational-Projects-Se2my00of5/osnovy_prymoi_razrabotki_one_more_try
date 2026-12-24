@@ -116,6 +116,19 @@ export class ApiClient {
     return (await response.json()) as TestMember;
   }
 
+  async updateMemberRoles(
+    owner: TestAccount,
+    project: TestProject,
+    member: TestMember,
+    roles: ProjectRole[],
+  ): Promise<void> {
+    const response = await this.request.put(`/api/projects/${project.id}/members/${member.id}/roles`, {
+      headers: bearer(owner),
+      data: { roles },
+    });
+    await this.expectStatus(response, 200, `изменение ролей ${member.user.email}`);
+  }
+
   async createTicket(
     author: TestAccount,
     project: TestProject,
