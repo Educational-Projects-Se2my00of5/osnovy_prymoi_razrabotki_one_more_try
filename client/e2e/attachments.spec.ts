@@ -52,12 +52,15 @@ test('сценарий 3: тикет и вложения', async ({ page, api })
     await expect(chip).toBeVisible();
     await expect(chip).toContainText(/\(\d+ (Б|КБ|МБ)\)/);
 
-    // 4. Изображение открывается в новой вкладке с blob:-URL на белом фоне, а не скачивается.
+    // 4. Обычный клик открывает в новой вкладке маршрут приложения /attachments/... —
+    // тот же адрес, что и «Открыть ссылку» из контекстного меню (в адресной строке не blob:).
+    const attachmentHref = await chip.getAttribute('href');
+    expect(attachmentHref).toMatch(/^\/attachments\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/);
     const [imagePage] = await Promise.all([
       page.context().waitForEvent('page'),
       chip.click(),
     ]);
-    await expect.poll(() => imagePage.url()).toMatch(/^blob:/);
+    await expect.poll(() => new URL(imagePage.url()).pathname).toBe(attachmentHref);
     const viewerImage = imagePage.getByRole('img', { name: pngName });
     await expect(viewerImage).toBeVisible();
     // Видно именно картинку: у неё реальные размеры, а не 1×1 пиксель.
@@ -66,16 +69,19 @@ test('сценарий 3: тикет и вложения', async ({ page, api })
       .toBeGreaterThan(100);
     await expect(imagePage.getByRole('link', { name: 'Скачать' })).toBeVisible();
     await expect
-      .poll(() => imagePage.evaluate(() => getComputedStyle(document.body).backgroundColor))
+      .poll(() =>
+        imagePage
+          .locator('.attachment-viewer-page')
+          .evaluate((node) => getComputedStyle(node).backgroundColor),
+      )
       .toBe('rgb(255, 255, 255)');
     await imagePage.close();
 
-    // 4.1. Ссылка «открыть в новой вкладке/окне» ведёт на маршрут приложения,
+    // 4.1. Ссылка «открыть в новой вкладке/окне» ведёт на тот же маршрут приложения,
     // а не на защищённый /api/files/** (иначе контекстное меню даёт 401).
-    const attachmentHref = await chip.getAttribute('href');
-    expect(attachmentHref).toMatch(/^\/attachments\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/);
     const directPage = await page.context().newPage();
     await directPage.goto(new URL(attachmentHref!, page.url()).toString());
+    await expect.poll(() => new URL(directPage.url()).pathname).toBe(attachmentHref);
     const directImage = directPage.getByRole('img', { name: pngName });
     await expect(directImage).toBeVisible();
     await expect
