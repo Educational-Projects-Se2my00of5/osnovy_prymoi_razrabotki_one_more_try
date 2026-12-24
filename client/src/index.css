@@ -785,6 +785,86 @@ body {
   font-size: 12px;
 }
 
+/* Страница просмотра вложения в новой вкладке: белый фон, как в viewer. */
+.attachment-viewer-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+
+.attachment-viewer-loading {
+  margin: auto;
+  color: #444444;
+}
+
+.attachment-viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e6e6e6;
+  background: #ffffff;
+}
+
+.attachment-viewer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-viewer-size {
+  color: #64748b;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.attachment-viewer-download {
+  color: #1a56db;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.attachment-viewer-download:hover {
+  text-decoration: underline;
+}
+
+.attachment-viewer-stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #f5f5f5;
+}
+
+.attachment-viewer-image {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 112px);
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+.attachment-viewer-error-box {
+  max-width: 520px;
+  padding: 24px;
+  border: 1px solid #e6e6e6;
+  border-radius: 10px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.attachment-viewer-error {
+  margin: auto;
+  padding: 24px;
+  color: var(--color-danger);
+}
+
 /* --- Фиксация исправлений --- */
 
 .record-list {

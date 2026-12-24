@@ -95,6 +95,11 @@ export function fromDateInputValue(value: string): string | null {
   return value ? `${value}T00:00:00` : null;
 }
 
+/** Растровые изображения открываем в просмотрщике, остальные файлы скачиваем. */
+export function isImageAttachment(fileName: string): boolean {
+  return /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(fileName);
+}
+
 /** Размер файла как в макете: 14 КБ, 1.2 МБ. */
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) {
