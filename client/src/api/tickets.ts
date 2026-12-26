@@ -1,12 +1,15 @@
 import { request, requestBlob } from './client';
 import type { AttachmentDto, FixRecordDto, TicketDto, TicketPriority, TicketStatus, Uuid } from './types';
 
-/** Фильтры и сортировка списка тикетов (сценарий 3). */
+/**
+ * Фильтры и сортировка списка тикетов (сценарий 3). Мультивыбор передаётся
+ * повторяющимися параметрами; пустой список означает «все» (решение №23).
+ */
 export type TicketFilters = {
   query?: string;
-  status?: TicketStatus;
-  priority?: TicketPriority;
-  assignedId?: Uuid;
+  status?: TicketStatus[];
+  priority?: TicketPriority[];
+  assignedId?: Uuid[];
   sort?: 'createdAt' | 'priority';
   order?: 'asc' | 'desc';
 };

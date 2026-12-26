@@ -5,6 +5,7 @@ import { createTicket, listTickets } from '../api/tickets';
 import type { TicketDto, TicketPriority, TicketStatus } from '../api/types';
 import { hasRole, useProject } from '../project/project-context';
 import { Modal } from '../components/Modal';
+import { MultiSelectFilter } from '../components/MultiSelectFilter';
 import {
   formatShortDate,
   PRIORITY_LABELS,
@@ -16,34 +17,51 @@ import { errorMessage } from '../utils/errors';
 
 interface FilterState {
   query: string;
-  status: TicketStatus | '';
-  priority: TicketPriority | '';
-  assignedId: string;
+  statuses: TicketStatus[];
+  priorities: TicketPriority[];
+  assignedIds: string[];
   sort: 'priority' | 'createdAt';
   order: 'desc' | 'asc';
 }
 
-const DEFAULT_FILTERS: FilterState = {
-  query: '',
-  status: '',
-  priority: '',
-  assignedId: '',
-  sort: 'createdAt',
-  order: 'asc',
-};
+const STATUS_FILTER_OPTIONS = STATUS_OPTIONS.map((status) => ({
+  value: status,
+  label: STATUS_LABELS[status],
+}));
+
+const PRIORITY_FILTER_OPTIONS = PRIORITY_OPTIONS.map((priority) => ({
+  value: priority,
+  label: PRIORITY_LABELS[priority],
+}));
+
+/** Пустые списки в мультифильтрах означают «Все» (решение №23). */
+function createDefaultFilters(): FilterState {
+  return {
+    query: '',
+    statuses: [],
+    priorities: [],
+    assignedIds: [],
+    sort: 'createdAt',
+    order: 'asc',
+  };
+}
 
 /** Реестр тикетов проекта (макет «Тикеты»): фильтры, сортировка, создание. */
 export function TicketsPage() {
   const navigate = useNavigate();
   const { project, members, currentMember, reload } = useProject();
   const [tickets, setTickets] = useState<TicketDto[]>([]);
-  const [applied, setApplied] = useState<FilterState>(DEFAULT_FILTERS);
-  const [draft, setDraft] = useState<FilterState>(DEFAULT_FILTERS);
+  const [applied, setApplied] = useState<FilterState>(createDefaultFilters);
+  const [draft, setDraft] = useState<FilterState>(createDefaultFilters);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const canCreate = hasRole(currentMember, 'TESTER');
   const developers = members.filter((member) => hasRole(member, 'DEVELOPER'));
+  const assignedOptions = developers.map((member) => ({
+    value: member.id,
+    label: member.user.nickname,
+  }));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,9 +70,9 @@ export function TicketsPage() {
       setTickets(
         await listTickets(project.id, {
           query: applied.query.trim() || undefined,
-          status: applied.status || undefined,
-          priority: applied.priority || undefined,
-          assignedId: applied.assignedId || undefined,
+          status: applied.statuses.length > 0 ? applied.statuses : undefined,
+          priority: applied.priorities.length > 0 ? applied.priorities : undefined,
+          assignedId: applied.assignedIds.length > 0 ? applied.assignedIds : undefined,
           sort: applied.sort,
           order: applied.order,
         }),
@@ -71,8 +89,8 @@ export function TicketsPage() {
   }, [load]);
 
   const handleReset = () => {
-    setDraft(DEFAULT_FILTERS);
-    setApplied(DEFAULT_FILTERS);
+    setDraft(createDefaultFilters());
+    setApplied(createDefaultFilters());
   };
 
   const handleCreated = async (ticket: TicketDto) => {
@@ -102,45 +120,24 @@ export function TicketsPage() {
             onChange={(event) => setDraft({ ...draft, query: event.target.value })}
             placeholder="Поиск по тикетам"
           />
-          <select
-            className="field-input filter-select"
-            aria-label="Статус"
-            value={draft.status}
-            onChange={(event) => setDraft({ ...draft, status: event.target.value as TicketStatus | '' })}
-          >
-            <option value="">Статус: Все</option>
-            {STATUS_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                Статус: {STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field-input filter-select"
-            aria-label="Приоритет"
-            value={draft.priority}
-            onChange={(event) => setDraft({ ...draft, priority: event.target.value as TicketPriority | '' })}
-          >
-            <option value="">Приоритет: Все</option>
-            {PRIORITY_OPTIONS.map((priority) => (
-              <option key={priority} value={priority}>
-                Приоритет: {PRIORITY_LABELS[priority]}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field-input filter-select"
-            aria-label="Ответственный"
-            value={draft.assignedId}
-            onChange={(event) => setDraft({ ...draft, assignedId: event.target.value })}
-          >
-            <option value="">Ответственный: Все</option>
-            {developers.map((member) => (
-              <option key={member.id} value={member.id}>
-                Ответственный: {member.user.nickname}
-              </option>
-            ))}
-          </select>
+          <MultiSelectFilter
+            label="Статус"
+            options={STATUS_FILTER_OPTIONS}
+            selected={draft.statuses}
+            onChange={(statuses) => setDraft((current) => ({ ...current, statuses }))}
+          />
+          <MultiSelectFilter
+            label="Приоритет"
+            options={PRIORITY_FILTER_OPTIONS}
+            selected={draft.priorities}
+            onChange={(priorities) => setDraft((current) => ({ ...current, priorities }))}
+          />
+          <MultiSelectFilter
+            label="Ответственный"
+            options={assignedOptions}
+            selected={draft.assignedIds}
+            onChange={(assignedIds) => setDraft((current) => ({ ...current, assignedIds }))}
+          />
           <select
             className="field-input filter-select"
             aria-label="Направление"
