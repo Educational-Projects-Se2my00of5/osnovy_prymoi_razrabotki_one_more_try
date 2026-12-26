@@ -4,6 +4,7 @@ import com.bugtracker.domain.Ticket;
 import com.bugtracker.domain.TicketStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -19,6 +20,25 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID>, JpaSpecif
     long countByProject_Id(UUID projectId);
 
     long countByAssigned_IdAndStatus(UUID assignedMemberId, TicketStatus status);
+
+    /** Число тикетов автора в любом статусе, кроме указанного (для проверки снятия роли TESTER). */
+    long countByAuthor_IdAndStatusNot(UUID authorMemberId, TicketStatus status);
+
+    /** Вернуть в «Создан» тикеты «В работе», назначенные на участника (потеря роли DEVELOPER). */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update Ticket t
+            set t.status = :created
+            where t.assigned.id = :memberId and t.status = :inProgress
+            """)
+    int resetInProgressAssignedTo(@Param("memberId") UUID memberId,
+                                  @Param("created") TicketStatus created,
+                                  @Param("inProgress") TicketStatus inProgress);
+
+    /** Снять участника с роли ответственного во всех его тикетах (потеря роли DEVELOPER). */
+    @Modifying(flushAutomatically = true)
+    @Query("update Ticket t set t.assigned = null where t.assigned.id = :memberId")
+    int clearAssignedTo(@Param("memberId") UUID memberId);
 
     /** Число тикетов по проектам — счётчики карточек списка проектов одним запросом. */
     @Query("select t.project.id as projectId, count(t) as total from Ticket t group by t.project.id")
