@@ -36,6 +36,11 @@ type TicketModal = 'submit' | 'reopen' | 'close' | 'edit' | 'delete' | 'assign' 
 /** Предельный размер одного вложения — 5 МБ (совпадает с лимитом сервера). */
 const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
 
+/** Допустимый диапазон срока тикета (решение №25, совпадает с валидацией сервера). */
+const DEADLINE_MIN = '2000-01-01';
+const DEADLINE_MAX = '2100-12-31';
+const DEADLINE_RANGE_ERROR = 'Срок должен быть в диапазоне с 2000 по 2100 год';
+
 /** Ссылка на коммит в записи исправления: полный адрес без обрезки. */
 function FixRecordCommitLink({ link }: { link: string }) {
   return (
@@ -945,6 +950,10 @@ function DeadlineModal({ deadline, onClose, onSubmit }: DeadlineModalProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (value && (value < DEADLINE_MIN || value > DEADLINE_MAX)) {
+      setError(DEADLINE_RANGE_ERROR);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -973,12 +982,14 @@ function DeadlineModal({ deadline, onClose, onSubmit }: DeadlineModalProps) {
         </>
       }
     >
-      <form id="deadline-form" className="modal-form" onSubmit={handleSubmit}>
+      <form id="deadline-form" className="modal-form" onSubmit={handleSubmit} noValidate>
         <label className="field">
           <span className="field-label">Срок</span>
           <input
             type="date"
             className="field-input"
+            min={DEADLINE_MIN}
+            max={DEADLINE_MAX}
             value={value}
             onChange={(event) => setValue(event.target.value)}
             autoFocus

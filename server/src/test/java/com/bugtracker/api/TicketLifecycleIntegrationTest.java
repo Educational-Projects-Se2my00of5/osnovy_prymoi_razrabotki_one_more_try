@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -440,6 +441,47 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(new AssignDeveloperDto(null))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assigned").doesNotExist());
+    }
+
+    @Test
+    void deadlineRejectsValuesOutsideAllowedRange() throws Exception {
+        // Срок не может быть в древности или далёком будущем (решение №25)
+        mockMvc.perform(post("/tickets/" + ticketId + "/deadline")
+                        .header("Authorization", bearer(testerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new DeadlineDto(java.time.LocalDateTime.parse("0965-03-22T00:00:00")))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("2000")))
+                .andExpect(jsonPath("$.errors.deadline", containsString("2000")));
+        mockMvc.perform(post("/tickets/" + ticketId + "/deadline")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new DeadlineDto(java.time.LocalDateTime.parse("2200-01-01T00:00:00")))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("2100")));
+        // Границы диапазона и снятие срока (null) допустимы
+        mockMvc.perform(post("/tickets/" + ticketId + "/deadline")
+                        .header("Authorization", bearer(testerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new DeadlineDto(java.time.LocalDateTime.parse("2000-01-01T00:00:00")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deadline").value("2000-01-01T00:00:00"));
+        mockMvc.perform(post("/tickets/" + ticketId + "/deadline")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new DeadlineDto(java.time.LocalDateTime.parse("2100-12-31T23:59:59")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deadline").value("2100-12-31T23:59:59"));
+        mockMvc.perform(post("/tickets/" + ticketId + "/deadline")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new DeadlineDto(null))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deadline").doesNotExist());
     }
 
     @Test
