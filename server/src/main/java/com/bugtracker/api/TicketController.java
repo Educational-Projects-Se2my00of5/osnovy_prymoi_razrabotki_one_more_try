@@ -48,9 +48,9 @@ public class TicketController {
     @GetMapping("/projects/{projectId}/tickets")
     public List<TicketDto> list(@PathVariable UUID projectId,
                                 @RequestParam(required = false) String query,
-                                @RequestParam(required = false) TicketStatus status,
-                                @RequestParam(required = false) TicketPriority priority,
-                                @RequestParam(required = false) UUID assignedId,
+                                @RequestParam(required = false) List<TicketStatus> status,
+                                @RequestParam(required = false) List<TicketPriority> priority,
+                                @RequestParam(required = false) List<UUID> assignedId,
                                 @RequestParam(required = false) String sort,
                                 @RequestParam(required = false) String order) {
         return ticketService.list(projectId, query, status, priority, assignedId, sort, order);
@@ -128,9 +128,9 @@ public class TicketController {
         return lifecycleService.assignToSelf(ticketId);
     }
 
-    /** Назначить дедлайн (матрица: тимлид); null — снять. */
+    /** Назначить дедлайн: тимлид или автор-тестировщик; null — снять. */
     @PostMapping("/tickets/{ticketId}/deadline")
-    public TicketDto setDeadline(@PathVariable UUID ticketId, @RequestBody DeadlineDto dto) {
+    public TicketDto setDeadline(@PathVariable UUID ticketId, @Valid @RequestBody DeadlineDto dto) {
         return lifecycleService.setDeadline(ticketId, dto);
     }
 

@@ -5,6 +5,7 @@ import com.bugtracker.api.dto.AssignDeveloperDto;
 import com.bugtracker.api.dto.CreateProjectDto;
 import com.bugtracker.api.dto.CreateTicketDto;
 import com.bugtracker.api.dto.LoginDto;
+import com.bugtracker.api.dto.PriorityDto;
 import com.bugtracker.api.dto.RegisterDto;
 import com.bugtracker.api.dto.SubmitReviewDto;
 import com.bugtracker.domain.ProjectRole;
@@ -169,6 +170,83 @@ class ClientScreensContractIntegrationTest extends AbstractIntegrationTest {
                         .header("Authorization", bearer(testerToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void ticketListSupportsMultipleValuesPerFilter() throws Exception {
+        // Второй тикет: HIGH, «В работе», ответственный dev
+        JsonNode inProgress = createTicket("В работе HIGH");
+        String inProgressId = inProgress.get("id").asText();
+        mockMvc.perform(post("/tickets/" + inProgressId + "/assign")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new AssignDeveloperDto(UUID.fromString(devMemberId)))))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/tickets/" + inProgressId + "/take")
+                        .header("Authorization", bearer(devToken)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/tickets/" + inProgressId + "/priority")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new PriorityDto(TicketPriority.HIGH))))
+                .andExpect(status().isOk());
+
+        // Третий тикет: LOW и «Закрыт» (закрывает тимлид)
+        JsonNode closed = createTicket("Закрытый LOW");
+        String closedId = closed.get("id").asText();
+        mockMvc.perform(post("/tickets/" + closedId + "/priority")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new PriorityDto(TicketPriority.LOW))))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/tickets/" + closedId + "/close")
+                        .header("Authorization", bearer(leadToken)))
+                .andExpect(status().isOk());
+
+        // Тикет из setup (CREATED, MEDIUM) назначаем другому разработчику
+        mockMvc.perform(post("/tickets/" + ticketId + "/assign")
+                        .header("Authorization", bearer(leadToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new AssignDeveloperDto(UUID.fromString(otherDevMemberId)))))
+                .andExpect(status().isOk());
+
+        // Несколько статусов: «Создан» + «В работе» — закрытый не попадает
+        mockMvc.perform(get("/projects/" + projectId + "/tickets")
+                        .param("status", TicketStatus.CREATED.name(), TicketStatus.IN_PROGRESS.name())
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mockMvc.perform(get("/projects/" + projectId + "/tickets")
+                        .param("status", TicketStatus.IN_PROGRESS.name(), TicketStatus.CLOSED.name())
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        // Несколько приоритетов: MEDIUM + HIGH
+        mockMvc.perform(get("/projects/" + projectId + "/tickets")
+                        .param("priority", TicketPriority.MEDIUM.name(), TicketPriority.HIGH.name())
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        // Несколько ответственных: оба разработчика
+        mockMvc.perform(get("/projects/" + projectId + "/tickets")
+                        .param("assignedId", devMemberId, otherDevMemberId)
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        // Разные фильтры объединяются по «И»: CREATED/IN_PROGRESS + HIGH = только «В работе»
+        mockMvc.perform(get("/projects/" + projectId + "/tickets")
+                        .param("status", TicketStatus.CREATED.name(), TicketStatus.IN_PROGRESS.name())
+                        .param("priority", TicketPriority.HIGH.name())
+                        .header("Authorization", bearer(testerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("В работе HIGH"));
     }
 
     @Test
