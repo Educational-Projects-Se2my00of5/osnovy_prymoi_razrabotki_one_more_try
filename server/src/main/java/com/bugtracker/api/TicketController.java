@@ -128,9 +128,9 @@ public class TicketController {
         return lifecycleService.assignToSelf(ticketId);
     }
 
-    /** Назначить дедлайн (матрица: тимлид); null — снять. */
+    /** Назначить дедлайн: тимлид или автор-тестировщик; null — снять. */
     @PostMapping("/tickets/{ticketId}/deadline")
-    public TicketDto setDeadline(@PathVariable UUID ticketId, @RequestBody DeadlineDto dto) {
+    public TicketDto setDeadline(@PathVariable UUID ticketId, @Valid @RequestBody DeadlineDto dto) {
         return lifecycleService.setDeadline(ticketId, dto);
     }
 
