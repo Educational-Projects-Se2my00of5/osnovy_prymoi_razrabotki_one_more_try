@@ -62,13 +62,14 @@ public class TicketService {
     }
 
     @Transactional(readOnly = true)
-    public List<TicketDto> list(UUID projectId, String query, TicketStatus status, TicketPriority priority,
-                                UUID assignedMemberId, String sort, String order) {
+    public List<TicketDto> list(UUID projectId, String query, List<TicketStatus> statuses,
+                                List<TicketPriority> priorities, List<UUID> assignedMemberIds,
+                                String sort, String order) {
         Project project = projectService.getProject(projectId);
         // Просмотр тикетов — только участники проекта
         currentUserResolver.requireMember(project);
         List<Ticket> tickets = ticketRepository
-                .findAll(TicketSpecifications.forProject(project.getId(), query, status, priority, assignedMemberId));
+                .findAll(TicketSpecifications.forProject(project.getId(), query, statuses, priorities, assignedMemberIds));
         tickets = sortTickets(tickets, sort, order);
         return toDtosWithRelations(tickets);
     }
