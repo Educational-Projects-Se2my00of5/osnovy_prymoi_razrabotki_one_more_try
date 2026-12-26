@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -86,7 +87,7 @@ public class ProjectMemberService {
         ProjectMember member = ProjectMember.builder()
                 .project(project)
                 .user(user)
-                .roles(Set.copyOf(dto.roles()))
+                .roles(new HashSet<>(dto.roles()))
                 .build();
         return memberMapper.toDto(projectMemberRepository.save(member), 0);
     }
@@ -98,15 +99,32 @@ public class ProjectMemberService {
         if (dto.roles() == null || dto.roles().isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Роли не выбраны");
         }
+        Set<ProjectRole> newRoles = new HashSet<>(dto.roles());
         if (member.hasRole(ProjectRole.TEAM_LEAD)
-                && !dto.roles().contains(ProjectRole.TEAM_LEAD)
+                && !newRoles.contains(ProjectRole.TEAM_LEAD)
                 && isLastTeamLead(projectId, member)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "В проекте должен остаться хотя бы один тимлид");
         }
-        member.setRoles(Set.copyOf(dto.roles()));
+        // Тикет без автора-тестировщика сломан: снять роль TESTER можно только без открытых авторских тикетов.
+        if (member.hasRole(ProjectRole.TESTER)
+                && !newRoles.contains(ProjectRole.TESTER)
+                && ticketRepository.countByAuthor_IdAndStatusNot(member.getId(), TicketStatus.CLOSED) > 0) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Нельзя снять роль тестировщика: у участника есть незакрытые тикеты");
+        }
+        boolean losesDeveloper = member.hasRole(ProjectRole.DEVELOPER)
+                && !newRoles.contains(ProjectRole.DEVELOPER);
+        member.setRoles(newRoles);
+        ProjectMember saved = projectMemberRepository.save(member);
+        if (losesDeveloper) {
+            // Потеря роли DEVELOPER: тикеты теряют ответственного, «В работе» возвращается в «Создан».
+            ticketRepository.resetInProgressAssignedTo(member.getId(),
+                    TicketStatus.CREATED, TicketStatus.IN_PROGRESS);
+            ticketRepository.clearAssignedTo(member.getId());
+        }
         long inProgressCount = ticketRepository
-                .countByAssigned_IdAndStatus(member.getId(), TicketStatus.IN_PROGRESS);
-        return memberMapper.toDto(projectMemberRepository.save(member), inProgressCount);
+                .countByAssigned_IdAndStatus(saved.getId(), TicketStatus.IN_PROGRESS);
+        return memberMapper.toDto(saved, inProgressCount);
     }
 
     @Transactional
